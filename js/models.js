@@ -3535,148 +3535,151 @@ class CharacterModelFactory {
 
     const cx = 256;
 
-    // 1. Warm matte tan-peach skin matching exact ABA close-up reference (#c89f79)
-    ctx.fillStyle = '#c89f79';
+    // 1. Warm peach-tan R6 skin (calibrated slightly deeper for ACES sunlit scene -> matches #d8b28e reference!)
+    ctx.fillStyle = '#b98a63';
     ctx.fillRect(0, 0, 512, 512);
 
-    // Soft warm jawline contour shading along chin
-    const jawG = ctx.createLinearGradient(0, 412, 0, 512);
-    jawG.addColorStop(0, 'rgba(104, 62, 36, 0)');
-    jawG.addColorStop(1, 'rgba(92, 52, 28, 0.28)');
-    ctx.fillStyle = jawG;
-    ctx.fillRect(0, 412, 512, 100);
+    // Gentle cheek/jaw side contour (subtle smooth R6 shading)
+    const sideL = ctx.createLinearGradient(110, 0, 178, 0);
+    sideL.addColorStop(0, 'rgba(92, 52, 28, 0.26)');
+    sideL.addColorStop(1, 'rgba(92, 52, 28, 0)');
+    ctx.fillStyle = sideL; ctx.fillRect(110, 0, 68, 512);
+    const sideR = ctx.createLinearGradient(402, 0, 334, 0);
+    sideR.addColorStop(0, 'rgba(92, 52, 28, 0.26)');
+    sideR.addColorStop(1, 'rgba(92, 52, 28, 0)');
+    ctx.fillStyle = sideR; ctx.fillRect(334, 0, 68, 512);
 
-    // Subtle dark cast shadow beneath the heavy shaggy bangs across forehead & upper eyes
-    const bangShadow = ctx.createLinearGradient(0, 145, 0, 266);
-    bangShadow.addColorStop(0, 'rgba(12, 10, 18, 0.42)');
-    bangShadow.addColorStop(0.65, 'rgba(18, 12, 24, 0.22)');
-    bangShadow.addColorStop(1, 'rgba(18, 12, 24, 0)');
-    ctx.fillStyle = bangShadow;
-    ctx.fillRect(0, 145, 512, 121);
+    // Subtle warm jawline shade along bottom chin
+    const jawG = ctx.createLinearGradient(0, 428, 0, 512);
+    jawG.addColorStop(0, 'rgba(92, 52, 28, 0)');
+    jawG.addColorStop(1, 'rgba(82, 44, 22, 0.30)');
+    ctx.fillStyle = jawG; ctx.fillRect(0, 428, 512, 84);
 
-    // Pitch-black top hairline cap so zero skin peeks between crown locks
-    ctx.fillStyle = '#09090d';
-    ctx.fillRect(0, 0, 512, 148);
+    // Pitch-black solid top hairline cap behind upper fringe so zero skin ever leaks
+    ctx.fillStyle = '#070709';
+    ctx.fillRect(0, 0, 512, 204);
 
-    // 2. Calm serious dark eyebrows (mostly veiled under bangs, subtly peeking through right-eye slit!)
-    ctx.fillStyle = '#3c261c';
+    // Soft cast shadow under shaggy bangs down onto the brow/eye socket
+    const bangShadow = ctx.createLinearGradient(0, 204, 0, 306);
+    bangShadow.addColorStop(0, 'rgba(8, 6, 14, 0.56)');
+    bangShadow.addColorStop(0.6, 'rgba(16, 10, 24, 0.26)');
+    bangShadow.addColorStop(1, 'rgba(16, 10, 24, 0)');
+    ctx.fillStyle = bangShadow; ctx.fillRect(0, 204, 512, 102);
+
+    // 2. Signature tiny brow peek inside right-side forehead notch + veiled brows
+    ctx.fillStyle = '#241510';
     [-1, 1].forEach((s) => {
       ctx.beginPath();
-      ctx.moveTo(cx + s * 14, 232);
-      ctx.lineTo(cx + s * 72, 222);
-      ctx.lineTo(cx + s * 74, 228);
-      ctx.lineTo(cx + s * 16, 238);
+      ctx.moveTo(cx + s * 16, 260);
+      ctx.lineTo(cx + s * 74, 250);
+      ctx.lineTo(cx + s * 76, 259);
+      ctx.lineTo(cx + s * 18, 269);
       ctx.closePath();
       ctx.fill();
     });
 
-    // 3. Signature Cold Glowing Violet-White Shadow Monarch Eyes (intensifies further in Stage 4+!)
+    // 3. Intense Glowing Violet-White Shadow Monarch Eyes (right beneath the jagged black bangs!)
     [-1, 1].forEach((s) => {
-      const ex = cx + s * 45;
-      const ey = 258;
-      const auraR = awakened ? 42 : 34;
+      const ex = cx + s * 46;
+      const ey = 298; // local y ≈ 0.251 (100% cleanly visible right underneath sharp fringe!)
+      const auraR = awakened ? 48 : 42;
 
-      // Radiant lavender-violet aura bleeding gently around the eye socket
+      // Deep lavender-violet glow around eye socket so white core POPS against warm peach skin
       const auraG = ctx.createRadialGradient(ex, ey + 2, 4, ex, ey + 2, auraR);
-      auraG.addColorStop(0, awakened ? 'rgba(233, 213, 255, 0.88)' : 'rgba(216, 180, 254, 0.72)');
-      auraG.addColorStop(0.45, awakened ? 'rgba(168, 85, 247, 0.62)' : 'rgba(168, 85, 247, 0.46)');
-      auraG.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      auraG.addColorStop(0.0, 'rgba(245, 240, 255, 0.96)');
+      auraG.addColorStop(0.32, 'rgba(139, 92, 246, 0.85)');
+      auraG.addColorStop(0.65, 'rgba(109, 40, 217, 0.48)');
+      auraG.addColorStop(1.0, 'rgba(109, 40, 217, 0)');
       ctx.fillStyle = auraG;
-      ctx.fillRect(ex - auraR - 2, ey - auraR, auraR * 2 + 4, auraR * 2 + 4);
+      ctx.fillRect(ex - auraR - 4, ey - auraR, auraR * 2 + 8, auraR * 2 + 8);
 
-      // Narrow, sharp luminous sclera
-      ctx.fillStyle = '#f5f0ff';
+      // Sharp almond sclera (bright violet-white)
+      ctx.fillStyle = '#faf5ff';
       ctx.beginPath();
-      ctx.moveTo(ex - s * 25, ey + 1);
-      ctx.lineTo(ex + s * 28, ey - 7);
-      ctx.lineTo(ex + s * 23, ey + 11);
-      ctx.lineTo(ex - s * 20, ey + 11);
+      ctx.moveTo(ex - s * 29, ey + 1);
+      ctx.lineTo(ex + s * 32, ey - 9);
+      ctx.lineTo(ex + s * 26, ey + 14);
+      ctx.lineTo(ex - s * 23, ey + 14);
       ctx.closePath();
       ctx.fill();
 
-      // Luminous violet-purple iris + intense white-hot pupil core
-      const irisG = ctx.createRadialGradient(ex, ey + 2, 1.5, ex, ey + 2, 14.5);
+      // Luminous violet iris ring + pure-white glowing pupil core
+      const irisG = ctx.createRadialGradient(ex, ey + 2, 2.5, ex, ey + 2, 16.5);
       irisG.addColorStop(0.0, '#ffffff');
-      irisG.addColorStop(0.36, '#faf5ff');
-      irisG.addColorStop(0.62, '#c084fc');
-      irisG.addColorStop(0.86, '#9333ea');
-      irisG.addColorStop(1.0, 'rgba(107, 33, 168, 0.15)');
+      irisG.addColorStop(0.38, '#f5f0ff');
+      irisG.addColorStop(0.64, '#a78bfa');
+      irisG.addColorStop(0.88, '#6d28d9');
+      irisG.addColorStop(1.0, 'rgba(76, 29, 149, 0.35)');
       ctx.fillStyle = irisG;
       ctx.beginPath();
-      ctx.arc(ex, ey + 2, 14.5, 0, Math.PI * 2);
+      ctx.arc(ex, ey + 2, 16.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Crisp violet-white light-flare streak horizontally across the glowing pupil
-      const flareW = awakened ? 26 : 20;
+      // Crisp horizontal radiant flare streak across glowing pupil
+      const flareW = awakened ? 35 : 30;
       const flareG = ctx.createLinearGradient(ex - flareW, ey + 2, ex + flareW, ey + 2);
-      flareG.addColorStop(0, 'rgba(192, 132, 252, 0)');
-      flareG.addColorStop(0.3, 'rgba(233, 213, 255, 0.88)');
+      flareG.addColorStop(0.0, 'rgba(124, 58, 237, 0)');
+      flareG.addColorStop(0.28, 'rgba(221, 214, 254, 0.94)');
       flareG.addColorStop(0.5, '#ffffff');
-      flareG.addColorStop(0.7, 'rgba(233, 213, 255, 0.88)');
-      flareG.addColorStop(1, 'rgba(192, 132, 252, 0)');
+      flareG.addColorStop(0.72, 'rgba(221, 214, 254, 0.94)');
+      flareG.addColorStop(1.0, 'rgba(124, 58, 237, 0)');
       ctx.fillStyle = flareG;
-      ctx.fillRect(ex - flareW, ey - 1.5, flareW * 2, 6.5);
+      ctx.fillRect(ex - flareW, ey - 2.5, flareW * 2, 8.5);
 
-      // Sharp dark upper lash line casting cold menacing shadow
-      ctx.fillStyle = '#0e0a14';
+      // Sharp pitch-dark upper lash framing top of eye
+      ctx.fillStyle = '#07050a';
       ctx.beginPath();
-      ctx.moveTo(ex - s * 27, ey - 1);
-      ctx.lineTo(ex + s * 30, ey - 10);
-      ctx.lineTo(ex + s * 28, ey - 2);
-      ctx.lineTo(ex - s * 24, ey + 3);
+      ctx.moveTo(ex - s * 31, ey - 1);
+      ctx.lineTo(ex + s * 34, ey - 12);
+      ctx.lineTo(ex + s * 31, ey - 1);
+      ctx.lineTo(ex - s * 27, ey + 5);
       ctx.closePath();
       ctx.fill();
 
-      // Soft muted violet-brown lower eyelid line
-      ctx.strokeStyle = 'rgba(72, 46, 86, 0.58)';
-      ctx.lineWidth = 2.4;
+      // Subtle dark violet-brown lower lash line for crisp eye readability
+      ctx.strokeStyle = 'rgba(54, 32, 68, 0.82)';
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(ex - s * 19, ey + 12);
-      ctx.lineTo(ex + s * 21, ey + 11.5);
+      ctx.moveTo(ex - s * 21, ey + 15);
+      ctx.lineTo(ex + s * 23, ey + 14);
       ctx.stroke();
 
-      // --- Matching Emissive Glow Map (makes ONLY the violet-white eyes glow in 3D!) ---
-      const eg = ectx.createRadialGradient(ex, ey + 2, 2, ex, ey + 2, awakened ? 32 : 26);
+      // Emissive map: pure glowing white core + rich violet aura
+      const eg = ectx.createRadialGradient(ex, ey + 2, 2.5, ex, ey + 2, awakened ? 36 : 30);
       eg.addColorStop(0.0, '#ffffff');
-      eg.addColorStop(0.28, '#f3e8ff');
-      eg.addColorStop(0.54, '#c084fc');
-      eg.addColorStop(0.80, '#7c3aed');
+      eg.addColorStop(0.32, '#ede9fe');
+      eg.addColorStop(0.58, '#8b5cf6');
+      eg.addColorStop(0.84, '#5b21b6');
       eg.addColorStop(1.0, '#000000');
       ectx.fillStyle = eg;
       ectx.beginPath();
-      ectx.ellipse(ex, ey + 2, awakened ? 30 : 25, awakened ? 17 : 14, 0, 0, Math.PI * 2);
+      ectx.ellipse(ex, ey + 2, awakened ? 34 : 28, awakened ? 18 : 15, 0, 0, Math.PI * 2);
       ectx.fill();
     });
 
-    // 4. Clean thin vertical center nose bridge shadow (exact match to photo!)
-    const ng = ctx.createLinearGradient(cx, 296, cx, 354);
-    ng.addColorStop(0, 'rgba(110, 66, 40, 0.12)');
-    ng.addColorStop(0.35, 'rgba(104, 62, 36, 0.72)');
-    ng.addColorStop(0.85, 'rgba(96, 56, 32, 0.80)');
-    ng.addColorStop(1, 'rgba(96, 56, 32, 0.15)');
-    ctx.fillStyle = ng;
-    ctx.beginPath();
-    ctx.moveTo(cx - 2.0, 298);
-    ctx.lineTo(cx + 2.2, 298);
-    ctx.lineTo(cx + 2.8, 352);
-    ctx.lineTo(cx - 2.6, 352);
-    ctx.closePath();
-    ctx.fill();
-
-    // 5. Calm, stoic flat-neutral closed mouth + subtle centered lower-lip shadow!
-    ctx.strokeStyle = '#744c34';
-    ctx.lineWidth = 3.4;
+    // 4. Clean crisp vertical center nose line (clearly readable like reference photo!)
+    ctx.strokeStyle = '#6f472c';
+    ctx.lineWidth = 5.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - 22, 388);
-    ctx.quadraticCurveTo(cx, 384, cx + 22, 388);
+    ctx.moveTo(cx, 344);
+    ctx.lineTo(cx, 394);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(108, 66, 42, 0.72)';
-    ctx.lineWidth = 4.2;
+    // 5. Stoic neutral closed mouth + crisp lower-lip shadow tick
+    ctx.strokeStyle = '#684129';
+    ctx.lineWidth = 5.2;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - 8, 401);
-    ctx.lineTo(cx + 8, 401);
+    ctx.moveTo(cx - 28, 426);
+    ctx.quadraticCurveTo(cx, 422, cx + 28, 426);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(98, 58, 34, 0.85)';
+    ctx.lineWidth = 5.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, 440);
+    ctx.lineTo(cx + 10, 440);
     ctx.stroke();
 
     const map = new THREE.CanvasTexture(c);
@@ -3694,10 +3697,10 @@ class CharacterModelFactory {
       map: f.map,
       emissive: new THREE.Color(0xffffff),
       emissiveMap: f.emissiveMap,
-      emissiveIntensity: awakened ? 1.85 : 1.40,
-      roughness: 0.86,
+      emissiveIntensity: awakened ? 1.85 : 1.45,
+      roughness: 0.94,
       metalness: 0.0,
-      envMapIntensity: 0.25
+      envMapIntensity: 0.08
     });
   }
 
@@ -3823,14 +3826,14 @@ class CharacterModelFactory {
   }
 
   dressJinWooR6(torso, head, lArm, rArm, lLeg, rLeg, extra) {
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xc89f79, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.25 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xb98a63, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.08 });
     const violetTrim = new THREE.MeshBasicMaterial({ color: 0x8b5cf6 });
     const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     const mats = this.createJinWooMaterials(0);
 
     // 1. Flush Roblox R6 Cylindrical Head + 1:1 ABA Glowing Violet-White Eye Face (r=0.36, y=0.0..0.60)
     const headCyl = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.36, 0.36, 0.60, 28, 1, true),
+      new THREE.CylinderGeometry(0.36, 0.36, 0.60, 32, 1, true),
       this.createJinWooFaceMaterial(false)
     );
     headCyl.position.y = 0.30;
@@ -3839,77 +3842,99 @@ class CharacterModelFactory {
     head.add(headCyl);
     extra.r6FaceMesh = headCyl;
 
-    // Pitch-black silky-matte PBR hair texture + bumpMap (stays razor-sharp jet-black like reference!)
-    const hCanvas = document.createElement('canvas');
-    hCanvas.width = 256; hCanvas.height = 128;
-    const hctx = hCanvas.getContext('2d');
-    const hg = hctx.createLinearGradient(0, 0, 256, 0);
-    hg.addColorStop(0.0, '#07070a');
-    hg.addColorStop(0.5, '#0e0e15');
-    hg.addColorStop(1.0, '#060609');
-    hctx.fillStyle = hg;
-    hctx.fillRect(0, 0, 256, 128);
-    const bCanvas = document.createElement('canvas');
-    bCanvas.width = 256; bCanvas.height = 128;
-    const bctx = bCanvas.getContext('2d');
-    bctx.fillStyle = '#808080';
-    bctx.fillRect(0, 0, 256, 128);
-    for (let s = 0; s < 32; s++) {
-      const sy = (s / 32) * 128;
-      hctx.strokeStyle = s % 2 === 0 ? 'rgba(34, 34, 52, 0.28)' : 'rgba(2, 2, 5, 0.35)';
-      hctx.lineWidth = 2.0;
-      hctx.beginPath(); hctx.moveTo(0, sy); hctx.lineTo(256, sy); hctx.stroke();
-      bctx.strokeStyle = s % 2 === 0 ? '#a8a8a8' : '#585858';
-      bctx.lineWidth = 2.2;
-      bctx.beginPath(); bctx.moveTo(0, sy); bctx.lineTo(256, sy); bctx.stroke();
-    }
-    const jwHairMap = new THREE.CanvasTexture(hCanvas);
-    jwHairMap.encoding = THREE.sRGBEncoding;
-    const jwHairBump = new THREE.CanvasTexture(bCanvas);
-
-    const blackHairMat = new THREE.MeshStandardMaterial({
-      map: jwHairMap,
-      bumpMap: jwHairBump,
-      bumpScale: 0.012,
-      color: 0x101016,
-      roughness: 0.68,
-      metalness: 0.06,
-      envMapIntensity: 0.35
+    // Pure deep velvety pitch-black anime hair silhouette (zero grey sunlight washout under ACES!)
+    const blackHairMat = new THREE.MeshBasicMaterial({
+      color: 0x08080b,
+      side: THREE.DoubleSide
     });
 
-    const topDome = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), blackHairMat);
+    const topDome = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), blackHairMat);
     topDome.scale.y = 0.28; topDome.position.y = 0.60;
-    const botDome = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), skinMat);
+    const botDome = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), skinMat);
     botDome.scale.y = 0.22; botDome.position.y = 0.0;
     head.add(topDome, botDome);
 
-    // 2. 1:1 SCULPTED MESSY PITCH-BLACK ABA SHAGGY HAIR (Matched strand-for-strand to reference photo!)
-    const mainCap = new THREE.Mesh(new THREE.SphereGeometry(0.398, 22, 16), blackHairMat);
-    mainCap.position.set(0.0, 0.54, -0.03);
-    mainCap.scale.set(1.13, 0.84, 1.14);
+    // 2. 1:1 COHESIVE SCULPTED ABA PITCH-BLACK SHAGGY HAIR (Matched closely to uploaded reference!)
+    // Dense seamless inner crown volume (slightly wider, sleeker dome silhouette matching reference!)
+    const mainCap = new THREE.Mesh(new THREE.SphereGeometry(0.405, 24, 18), blackHairMat);
+    mainCap.position.set(0.0, 0.525, -0.025);
+    mainCap.scale.set(1.16, 0.78, 1.13);
     mainCap.castShadow = true;
     head.add(mainCap);
 
-    const frontCushion = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 12), blackHairMat);
-    frontCushion.position.set(-0.01, 0.52, 0.14);
-    frontCushion.scale.set(1.14, 0.62, 0.86);
-    head.add(frontCushion);
+    const upperSlope = new THREE.Mesh(new THREE.SphereGeometry(0.37, 20, 14), blackHairMat);
+    upperSlope.position.set(0.06, 0.60, -0.02);
+    upperSlope.scale.set(1.06, 0.62, 1.02);
+    head.add(upperSlope);
 
-    const backCap = new THREE.Mesh(new THREE.SphereGeometry(0.376, 18, 14), blackHairMat);
-    backCap.position.set(0.0, 0.32, -0.15);
-    backCap.scale.set(1.09, 0.96, 0.88);
+    const backCap = new THREE.Mesh(new THREE.SphereGeometry(0.39, 20, 16), blackHairMat);
+    backCap.position.set(0.0, 0.34, -0.14);
+    backCap.scale.set(1.13, 0.94, 0.88);
     head.add(backCap);
 
-    // Helper: 3D directional tapered anime hair blade (works in ANY direction via TubeGeometry UV.x!)
-    const makeBlackStrand = (pts, baseR, flatZ = 0.62) => {
+    // Precision curved front fringe curtain wrapping smoothly around the upper face cylinder (r ≈ 0.388)
+    // Lower edge contour carefully traced from the reference photo (leaves glowing eyes at y≈0.251 clearly visible!)
+    const makeFringeCurtain = () => {
+      const segs = 44;
+      const topY = 0.65;
+      const botProfile = (u) => {
+        // u in [-1, 1] across front arc (-X = viewer's LEFT, +X = viewer's RIGHT)
+        const stops = [
+          [-1.00, 0.24], [-0.90, 0.29], [-0.78, 0.26], [-0.66, 0.31], // far-left sideburn & outer cheek tooth
+          [-0.50, 0.30], [-0.36, 0.335],[-0.22, 0.30], [-0.08, 0.33], // left-eye jagged edge (shows left eye glow!)
+          [0.02,  0.295],[0.13,  0.25], [0.22,  0.30], [0.32,  0.325],// iconic central-right downward spike!
+          [0.42,  0.335],[0.47,  0.42], [0.51,  0.425],[0.55,  0.325],// crisp narrow forehead notch above right eye!
+          [0.64,  0.305],[0.76,  0.275],[0.88,  0.30], [0.96,  0.24], [1.00, 0.20]
+        ];
+        if (u <= stops[0][0]) return stops[0][1];
+        for (let i = 0; i < stops.length - 1; i++) {
+          const [u0, y0] = stops[i], [u1, y1] = stops[i + 1];
+          if (u >= u0 && u <= u1) {
+            const t = (u - u0) / (u1 - u0);
+            return y0 + (y1 - y0) * t;
+          }
+        }
+        return stops[stops.length - 1][1];
+      };
+      const geo = new THREE.BufferGeometry();
+      const verts = [];
+      const indices = [];
+      for (let i = 0; i <= segs; i++) {
+        const u = -1 + (i / segs) * 2;
+        const ang = u * 1.46; // wraps ~167° smoothly across front & temples
+        const bx = Math.sin(ang) * 0.398;
+        const bz = Math.cos(ang) * 0.398;
+        const tx = Math.sin(ang) * 0.415;
+        const tz = Math.cos(ang) * 0.415;
+        const by = botProfile(u);
+        verts.push(bx, by, bz);       // bottom edge
+        verts.push(tx, topY, tz);     // top anchored cleanly inside cap
+      }
+      for (let i = 0; i < segs; i++) {
+        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+        indices.push(a, c, b, b, c, d);
+      }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, blackHairMat);
+      mesh.castShadow = true;
+      return mesh;
+    };
+    const frontFringe = makeFringeCurtain();
+    head.add(frontFringe);
+    extra.hairMeshes.push(frontFringe);
+
+    // Helper: razor-sharp flattened triangular anime spike / blade (fuses cleanly into matte black cap!)
+    const makeSharpBlade = (pts, baseR, flatZ = 0.48) => {
       const vecs = pts.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
       const crv = new THREE.CatmullRomCurve3(vecs);
-      const geo = new THREE.TubeGeometry(crv, 12, baseR, 8, false);
+      const geo = new THREE.TubeGeometry(crv, 10, baseR, 6, false);
       const pos = geo.attributes.position;
       const uv = geo.attributes.uv;
       for (let i = 0; i < pos.count; i++) {
         const t = Math.max(0, Math.min(1, uv.getX(i)));
-        const profile = t < 0.18 ? (0.88 + t * 0.72) : Math.pow(Math.max(0.02, 1 - (t - 0.18) / 0.82), 0.78);
+        const profile = Math.pow(Math.max(0.015, 1 - t), 0.72);
         const cPt = crv.getPoint(t);
         pos.setX(i, cPt.x + (pos.getX(i) - cPt.x) * profile);
         pos.setY(i, cPt.y + (pos.getY(i) - cPt.y) * profile);
@@ -3921,69 +3946,51 @@ class CharacterModelFactory {
       return mesh;
     };
 
-    // Exact silhouette on r=0.36, y=0.0..0.60 R6 head (eyes at y ≈ 0.28..0.315, -X = viewer's LEFT, +X = viewer's RIGHT!)
-    const jwStrands = [
-      // === A. TOP CROWN COWLICKS & MESSY WISPS ===
-      // 1. Iconic tall sharp triangular peak at ~1 o'clock curving UP & slightly LEFT!
-      { r: 0.112, fz: 0.75, pts: [[0.15, 0.65, 0.02], [0.18, 0.78, 0.02], [0.14, 0.90, 0.01], [0.075, 1.01, 0.00]] },
-      // Supporting crown dome wave
-      { r: 0.122, fz: 0.80, pts: [[-0.02, 0.67, 0.04], [0.055, 0.80, 0.03], [0.14, 0.86, 0.01], [0.23, 0.84, -0.02]] },
-      // 2. Upper-left sharp wispy tuft (~10:30) flicking up-left
-      { r: 0.094, fz: 0.72, pts: [[-0.13, 0.66, 0.04], [-0.22, 0.78, 0.03], [-0.31, 0.83, 0.00], [-0.38, 0.86, -0.03]] },
-      // 3. Upper-left curved stray wisp (~10 o'clock)
-      { r: 0.084, fz: 0.70, pts: [[-0.23, 0.63, 0.06], [-0.35, 0.72, 0.04], [-0.45, 0.74, 0.01], [-0.50, 0.71, -0.02]] },
-      // 4. Upper-right curved wispy tuft (~2 o'clock)
-      { r: 0.090, fz: 0.72, pts: [[0.24, 0.65, 0.02], [0.36, 0.73, 0.00], [0.45, 0.73, -0.03], [0.50, 0.68, -0.05]] },
-      // 5. Mid-right small sharp flick (~3 o'clock)
-      { r: 0.076, fz: 0.72, pts: [[0.37, 0.50, 0.03], [0.46, 0.49, 0.02], [0.52, 0.47, 0.00], [0.56, 0.44, -0.03]] },
+    // Exact 1:1 silhouette locks traced from reference photo (-X = viewer's LEFT, +X = viewer's RIGHT!)
+    const jwBlades = [
+      // === A. TOP CROWN SILHOUETTE ===
+      // Iconic sharp peak at ~1 o'clock curving UP & slightly LEFT (exact angle from photo!)
+      { r: 0.148, fz: 0.55, pts: [[0.14, 0.65, 0.02], [0.22, 0.78, 0.02], [0.19, 0.93, 0.01], [0.115, 1.04, 0.00]] },
+      // Soft rounded upper crown ridge connecting center to right peak
+      { r: 0.135, fz: 0.60, pts: [[-0.08, 0.67, 0.02], [0.04, 0.78, 0.02], [0.16, 0.82, 0.01], [0.28, 0.77, -0.02]] },
+      // Left-upper small twin wispy tufts (~10:30 & ~11 o'clock)
+      { r: 0.092, fz: 0.52, pts: [[-0.14, 0.66, 0.03], [-0.24, 0.76, 0.02], [-0.33, 0.82, 0.00], [-0.39, 0.85, -0.02]] },
+      { r: 0.085, fz: 0.50, pts: [[-0.24, 0.62, 0.04], [-0.36, 0.70, 0.02], [-0.45, 0.72, 0.00], [-0.50, 0.69, -0.02]] },
+      // Subtle right-upper curve wisp (~2 o'clock)
+      { r: 0.088, fz: 0.52, pts: [[0.26, 0.64, 0.02], [0.36, 0.72, 0.00], [0.43, 0.73, -0.02], [0.47, 0.70, -0.04]] },
+      // Crisp tiny spike jutting out right side at temple level (~3 o'clock)
+      { r: 0.072, fz: 0.50, pts: [[0.38, 0.49, 0.03], [0.46, 0.47, 0.02], [0.53, 0.46, 0.00], [0.58, 0.46, -0.02]] },
 
-      // === B. SIGNATURE LEFT-SIDE DRAMATIC FLARED SPIKES (Viewer's LEFT = -X!) ===
-      { r: 0.106, fz: 0.72, pts: [[-0.33, 0.54, 0.06], [-0.47, 0.51, 0.04], [-0.60, 0.50, 0.01], [-0.70, 0.54, -0.02]] },
-      { r: 0.100, fz: 0.72, pts: [[-0.34, 0.46, 0.09], [-0.48, 0.42, 0.07], [-0.60, 0.39, 0.04], [-0.67, 0.37, 0.01]] },
-      { r: 0.088, fz: 0.70, pts: [[-0.35, 0.37, 0.13], [-0.46, 0.33, 0.11], [-0.54, 0.30, 0.08], [-0.59, 0.28, 0.05]] },
+      // === B. SIGNATURE LEFT-SIDE FLARED WING SPIKES (Viewer's LEFT = -X!) ===
+      // Main sweeping outward-left sharp wing
+      { r: 0.118, fz: 0.52, pts: [[-0.34, 0.50, 0.06], [-0.48, 0.49, 0.04], [-0.61, 0.50, 0.01], [-0.71, 0.54, -0.02]] },
+      // Secondary lower sweeping left spike
+      { r: 0.100, fz: 0.50, pts: [[-0.36, 0.42, 0.08], [-0.49, 0.39, 0.06], [-0.59, 0.37, 0.03], [-0.65, 0.36, 0.00]] },
 
-      // === C. SIGNATURE HEAVY SHAGGY FRONT BANGS (Partially Veiling Glowing Violet Eyes!) ===
-      // 1. Far-left cheek framing sideburn curving inward along left edge of face
-      { r: 0.094, fz: 0.65, pts: [[-0.36, 0.54, 0.15], [-0.39, 0.41, 0.20], [-0.37, 0.28, 0.24], [-0.31, 0.20, 0.27]] },
-      // 2. Outer-left bang sweeping down-inward past outer edge of left eye
-      { r: 0.100, fz: 0.58, pts: [[-0.29, 0.62, 0.22], [-0.32, 0.48, 0.30], [-0.30, 0.35, 0.33], [-0.22, 0.25, 0.34]] },
-      // 3. Left-eye veiling bang (dips cleanly over top half of left eye so violet glow shines right underneath!)
-      { r: 0.108, fz: 0.55, pts: [[-0.18, 0.65, 0.29], [-0.20, 0.52, 0.36], [-0.19, 0.40, 0.385], [-0.15, 0.315, 0.38]] },
-      // 4. Left-inner jagged bang dipping between left eye & center
-      { r: 0.106, fz: 0.55, pts: [[-0.085, 0.67, 0.32], [-0.085, 0.53, 0.395], [-0.065, 0.40, 0.41], [-0.02, 0.285, 0.40]] },
-      // 5. SIGNATURE LONG CENTRAL-RIGHT SWEEP BANG (drops lowest between eyes toward +X!)
-      { r: 0.118, fz: 0.55, pts: [[0.00, 0.68, 0.33], [0.02, 0.53, 0.405], [0.055, 0.38, 0.42], [0.105, 0.24, 0.402]] },
-      // 6. Central-right overlapping mid bang
-      { r: 0.098, fz: 0.55, pts: [[0.095, 0.66, 0.32], [0.105, 0.53, 0.39], [0.12, 0.41, 0.396], [0.145, 0.305, 0.38]] },
-      // *(Deliberate narrow vertical slit at x ≈ +0.17..+0.21 letting skin/brow peek right above viewer's right eye!)*
-      // 7. Thin wispy micro-strand inside upper slit
-      { r: 0.038, fz: 0.55, pts: [[0.18, 0.62, 0.30], [0.19, 0.50, 0.36], [0.19, 0.41, 0.365], [0.175, 0.345, 0.355]] },
-      // 8. Right-outer eye bang sweeping over outer half of viewer's right eye
-      { r: 0.102, fz: 0.58, pts: [[0.255, 0.63, 0.255], [0.285, 0.49, 0.32], [0.295, 0.37, 0.33], [0.255, 0.275, 0.33]] },
-      // 9. Right cheek framing lock curving gently inward
-      { r: 0.098, fz: 0.65, pts: [[0.34, 0.58, 0.17], [0.38, 0.45, 0.21], [0.37, 0.31, 0.225], [0.32, 0.22, 0.235]] },
-      // 10. Signature razor-sharp right jawline sideburn tapering cleanly down the right edge!
-      { r: 0.060, fz: 0.68, pts: [[0.38, 0.50, 0.085], [0.405, 0.35, 0.105], [0.40, 0.21, 0.105], [0.38, 0.08, 0.095]] },
+      // === C. SHARP FRONT TEETH REINFORCING CURTAIN SILHOUETTE (matches tiny notch + central tooth!) ===
+      // Outer-left tip curling gently inward
+      { r: 0.072, fz: 0.42, pts: [[-0.33, 0.40, 0.24], [-0.33, 0.33, 0.27], [-0.30, 0.265, 0.28], [-0.26, 0.23, 0.29]] },
+      // Iconic sharp central-right tooth dropping down-right between eyes
+      { r: 0.082, fz: 0.40, pts: [[0.03, 0.44, 0.40], [0.065, 0.35, 0.412], [0.10, 0.275, 0.408], [0.13, 0.23, 0.398]] },
+      // Ultra-thin crisp micro-strand slicing down inside the right forehead notch
+      { r: 0.026, fz: 0.40, pts: [[0.195, 0.46, 0.365], [0.198, 0.395, 0.372], [0.196, 0.34, 0.368], [0.190, 0.30, 0.362]] },
+      // Slim sharp right jawline sideburn
+      { r: 0.056, fz: 0.48, pts: [[0.385, 0.44, 0.12], [0.40, 0.32, 0.13], [0.39, 0.21, 0.12], [0.365, 0.12, 0.10]] },
+      // Slim sharp left jawline sideburn
+      { r: 0.056, fz: 0.48, pts: [[-0.385, 0.42, 0.12], [-0.40, 0.30, 0.13], [-0.385, 0.20, 0.12], [-0.355, 0.12, 0.10]] },
 
-      // === D. UPPER-FOREHEAD FILLER LAYER (Seamless thick shaggy hair bulk!) ===
-      { r: 0.118, fz: 0.65, pts: [[-0.235, 0.69, 0.17], [-0.255, 0.58, 0.28], [-0.22, 0.47, 0.33], [-0.16, 0.38, 0.34]] },
-      { r: 0.118, fz: 0.65, pts: [[-0.04, 0.71, 0.21], [-0.03, 0.60, 0.33], [0.00, 0.48, 0.38], [0.04, 0.36, 0.38]] },
-      { r: 0.112, fz: 0.65, pts: [[0.21, 0.67, 0.17], [0.255, 0.56, 0.265], [0.275, 0.45, 0.30], [0.245, 0.35, 0.31]] },
-
-      // === E. FULL 360° LAYERED SHAGGY SIDES & BACK HAIR (Clean 3rd-person gameplay view!) ===
-      { r: 0.122, fz: 0.75, pts: [[-0.34, 0.56, -0.065], [-0.415, 0.42, -0.095], [-0.435, 0.27, -0.105], [-0.38, 0.12, -0.085]] },
-      { r: 0.122, fz: 0.75, pts: [[0.34, 0.56, -0.065], [0.415, 0.42, -0.095], [0.435, 0.27, -0.105], [0.38, 0.12, -0.085]] },
-      { r: 0.132, fz: 0.78, pts: [[-0.235, 0.60, -0.19], [-0.29, 0.43, -0.29], [-0.30, 0.25, -0.32], [-0.265, 0.07, -0.30]] },
-      { r: 0.132, fz: 0.78, pts: [[0.235, 0.60, -0.19], [0.29, 0.43, -0.29], [0.30, 0.25, -0.32], [0.265, 0.07, -0.30]] },
-      { r: 0.138, fz: 0.80, pts: [[-0.085, 0.64, -0.235], [-0.105, 0.45, -0.36], [-0.115, 0.25, -0.395], [-0.105, 0.05, -0.36]] },
-      { r: 0.138, fz: 0.80, pts: [[0.085, 0.64, -0.235], [0.105, 0.45, -0.36], [0.115, 0.25, -0.395], [0.105, 0.05, -0.36]] },
-      { r: 0.128, fz: 0.78, pts: [[0.00, 0.67, -0.19], [0.00, 0.48, -0.37], [0.00, 0.27, -0.425], [0.00, 0.06, -0.395]] },
-      { r: 0.100, fz: 0.75, pts: [[-0.17, 0.61, -0.21], [-0.255, 0.54, -0.35], [-0.32, 0.47, -0.445], [-0.37, 0.40, -0.50]] },
-      { r: 0.100, fz: 0.75, pts: [[0.17, 0.61, -0.21], [0.255, 0.54, -0.35], [0.32, 0.47, -0.445], [0.37, 0.40, -0.50]] }
+      // === D. CLEAN 360° BACK & NAPE SHAGGY HAIR (Matches sleek silhouette from behind!) ===
+      { r: 0.135, fz: 0.65, pts: [[-0.34, 0.54, -0.06], [-0.41, 0.40, -0.09], [-0.42, 0.26, -0.10], [-0.37, 0.12, -0.08]] },
+      { r: 0.135, fz: 0.65, pts: [[0.34, 0.54, -0.06], [0.41, 0.40, -0.09], [0.42, 0.26, -0.10], [0.37, 0.12, -0.08]] },
+      { r: 0.142, fz: 0.70, pts: [[-0.22, 0.58, -0.18], [-0.27, 0.41, -0.28], [-0.28, 0.24, -0.32], [-0.25, 0.08, -0.29]] },
+      { r: 0.142, fz: 0.70, pts: [[0.22, 0.58, -0.18], [0.27, 0.41, -0.28], [0.28, 0.24, -0.32], [0.25, 0.08, -0.29]] },
+      { r: 0.145, fz: 0.72, pts: [[-0.08, 0.62, -0.22], [-0.10, 0.44, -0.35], [-0.11, 0.24, -0.39], [-0.095, 0.06, -0.35]] },
+      { r: 0.145, fz: 0.72, pts: [[0.08, 0.62, -0.22], [0.10, 0.44, -0.35], [0.11, 0.24, -0.39], [0.095, 0.06, -0.35]] },
+      { r: 0.135, fz: 0.70, pts: [[0.00, 0.64, -0.19], [0.00, 0.46, -0.36], [0.00, 0.25, -0.41], [0.00, 0.06, -0.38]] }
     ];
 
-    jwStrands.forEach((s) => {
-      const m = makeBlackStrand(s.pts, s.r, s.fz);
+    jwBlades.forEach((s) => {
+      const m = makeSharpBlade(s.pts, s.r, s.fz);
       head.add(m);
       extra.hairMeshes.push(m);
     });
