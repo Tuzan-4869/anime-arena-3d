@@ -630,6 +630,16 @@ class AnimeArenaGame {
           coolRim.color.setHex(0x818cf8);
           coolRim.intensity = 1.38;
           warmRim.intensity = 0.85;
+        } else if (charId === 'asta') {
+          // Heroic Black Clover Anti-Magic bust framing (spiky ash-blond hair, Black Bulls headband, emerald eyes, red collar & cloak)
+          visual.root.rotation.set(0, -0.16, 0);
+          cam.position.set(0.06, 2.34, 2.68);
+          cam.lookAt(0, 2.18, 0);
+          hemi.intensity = 0.72;
+          keyLight.intensity = 1.18;
+          coolRim.color.setHex(0xf87171);
+          coolRim.intensity = 1.28;
+          warmRim.intensity = 0.78;
         } else if (charId === 'dummy') {
           visual.root.rotation.set(0, -0.18, 0);
           cam.position.set(0, 2.22, 3.05);
@@ -673,6 +683,10 @@ class AnimeArenaGame {
           grad.addColorStop(0.0, '#0284c7');
           grad.addColorStop(0.45, '#1e1b4b');
           grad.addColorStop(1.0, '#070b16');
+        } else if (charId === 'asta') {
+          grad.addColorStop(0.0, '#dc2626');
+          grad.addColorStop(0.45, '#290a14');
+          grad.addColorStop(1.0, '#07060a');
         } else {
           grad.addColorStop(0.0, accent);
           grad.addColorStop(0.42, '#16213c');
@@ -812,6 +826,10 @@ class AnimeArenaGame {
       const hasMau = !!(refs.mauHead && refs.mauTorso && refs.mauLArm && refs.mauRArm);
       const hasAlias = !!(refs.headObj && refs.f1Torso && refs.hatsHead);
       return hasMau || hasAlias;
+    }
+    if (charId === 'asta') {
+      const refs = ex && ex.astaObjRefs;
+      return !!(refs && refs.f1Head && refs.f1Torso && refs.sword);
     }
     return true;
   }
@@ -1558,6 +1576,12 @@ class AnimeArenaGame {
     }
     if (f.zasshuCounterTimer > 0) {
       f.zasshuCounterTimer = Math.max(0, f.zasshuCounterTimer - dt);
+    }
+    if (f.astaCounterTimer > 0) {
+      f.astaCounterTimer = Math.max(0, f.astaCounterTimer - dt);
+    }
+    if (f.astaDividerTimer > 0) {
+      f.astaDividerTimer = Math.max(0, f.astaDividerTimer - dt);
     }
     f.hitComboReset = Math.max(0, f.hitComboReset - dt);
     if (f.hitComboReset <= 0) f.hitCombo = 0;
@@ -2571,6 +2595,7 @@ class AnimeArenaGame {
       this.enqueuePortraitRefresh('jinwoo');
       this.enqueuePortraitRefresh('gilgamesh');
       this.enqueuePortraitRefresh('kaido');
+      this.enqueuePortraitRefresh('asta');
     };
     if (window.AnimeArena.modelFactory && typeof window.AnimeArena.modelFactory.whenAssetsReady === 'function') {
       window.AnimeArena.modelFactory.whenAssetsReady().then(() => {

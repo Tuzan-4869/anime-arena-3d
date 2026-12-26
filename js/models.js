@@ -25,6 +25,8 @@ class CharacterModelFactory {
     this.kaidoMuscleTexCache = {};
     this.kaidoMauTexCache = null;
     this.kaidoCinematicTexCache = null;
+    this.astaTexCache = null;
+    this.astaSigilTexCache = null;
     this.pendingAssetPromises = [];
     this.gilFaceImages = {};
     this.gilFaceLoadPromise = null;
@@ -432,6 +434,165 @@ class CharacterModelFactory {
       ember: makeEmberTex()
     };
     return this.kaidoCinematicTexCache;
+  }
+
+  // Cached real Roblox Studio PNG textures for Asta (ALL flipY = false, anisotropy = 8, sRGB!)
+  getAstaTextures() {
+    if (this.astaTexCache) return this.astaTexCache;
+    const loader = new THREE.TextureLoader();
+    const loadGlbTex = (relPath) => {
+      const tex = loader.load('assets/models/asta/' + relPath, () => {
+        if (tex.image) tex.needsUpdate = true;
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('anime-assets-ready', { detail: { charId: 'asta', source: relPath } }));
+        }
+      });
+      tex.flipY = false;
+      tex.anisotropy = 8;
+      this.setSRGB(tex);
+      return tex;
+    };
+
+    const f2Eyes = loadGlbTex('form2/Asta4_diff.png');
+    // Extract red-channel crimson eye emissive map from form2/Asta4_diff.png so Black Asta's devil right eye glows under Bloom!
+    const f2EyeEmCanvas = document.createElement('canvas');
+    f2EyeEmCanvas.width = 256; f2EyeEmCanvas.height = 256;
+    const f2EyeEmCtx = f2EyeEmCanvas.getContext('2d');
+    f2EyeEmCtx.fillStyle = '#000000';
+    f2EyeEmCtx.fillRect(0, 0, 256, 256);
+    const f2EyesEmissive = this.setSRGB(new THREE.CanvasTexture(f2EyeEmCanvas));
+    f2EyesEmissive.flipY = false;
+    f2EyesEmissive.anisotropy = 8;
+    this.waitForTextureImage(f2Eyes, (img) => {
+      const iw = img && (img.naturalWidth || img.width);
+      const ih = img && (img.naturalHeight || img.height);
+      if (!iw || !ih) return;
+      const w = Math.min(512, iw), h = Math.min(512, ih);
+      f2EyeEmCanvas.width = w; f2EyeEmCanvas.height = h;
+      f2EyeEmCtx.clearRect(0, 0, w, h);
+      f2EyeEmCtx.drawImage(img, 0, 0, w, h);
+      try {
+        const id = f2EyeEmCtx.getImageData(0, 0, w, h);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+          if (a > 30 && r > 110 && r > g + 35 && r > b + 35) {
+            d[i] = 255; d[i + 1] = 36; d[i + 2] = 48; d[i + 3] = 255;
+          } else {
+            d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 255;
+          }
+        }
+        f2EyeEmCtx.putImageData(id, 0, 0);
+        f2EyesEmissive.needsUpdate = true;
+      } catch (e) {
+        // Ignore canvas taint if any
+      }
+    });
+
+    this.astaTexCache = {
+      f1Body: loadGlbTex('form1/Asta1_diff.png'),
+      f1Eyes: loadGlbTex('form1/Asta7_diff.png'),
+      f1Mouth: loadGlbTex('form1/Asta8_diff.png'),
+      f1Logo: loadGlbTex('form1/Logo1_diff.png'),
+      f2Body: loadGlbTex('form2/Asta7_diff.png'),
+      f2Eyes,
+      f2EyesEmissive,
+      f2SideL: loadGlbTex('form2/Asta6_diff.png'),
+      f2Logo: loadGlbTex('form2/Meshesastahathairok0071_diff.png')
+    };
+    return this.astaTexCache;
+  }
+
+  // Cached procedural 5-Leaf Clover Devil Sigil & Base Anti-Magic Ground Ring textures for Asta!
+  getAstaSigilTextures() {
+    if (this.astaSigilTexCache) return this.astaSigilTexCache;
+
+    const makeBaseRing = () => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 512);
+      const rg = ctx.createRadialGradient(256, 256, 90, 256, 256, 244);
+      rg.addColorStop(0.0, 'rgba(0,0,0,0)');
+      rg.addColorStop(0.55, 'rgba(15, 5, 10, 0.20)');
+      rg.addColorStop(0.74, 'rgba(220, 38, 38, 0.72)');
+      rg.addColorStop(0.88, 'rgba(127, 29, 29, 0.42)');
+      rg.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(256, 256, 244, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(256, 256, 188, 0, Math.PI * 2); ctx.stroke();
+      const tex = this.setSRGB(new THREE.CanvasTexture(c));
+      tex.anisotropy = 4;
+      return tex;
+    };
+
+    const makeFiveLeafSigil = () => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 512);
+      // Dark obsidian Anti-Magic void aura backdrop
+      const rg = ctx.createRadialGradient(256, 256, 30, 256, 256, 248);
+      rg.addColorStop(0.0, 'rgba(12, 4, 8, 0.78)');
+      rg.addColorStop(0.48, 'rgba(153, 27, 27, 0.42)');
+      rg.addColorStop(0.76, 'rgba(239, 68, 68, 0.88)');
+      rg.addColorStop(0.92, 'rgba(20, 4, 8, 0.55)');
+      rg.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(256, 256, 248, 0, Math.PI * 2); ctx.fill();
+
+      // Double outer devil magic circles + pentagram star
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(256, 256, 224, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(256, 256, 198, 0, Math.PI * 2); ctx.stroke();
+
+      // 5-Pointed Devil Star
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let i = 0; i <= 5; i++) {
+        const a = -Math.PI * 0.5 + ((i * 2) % 5) * (Math.PI * 2 / 5);
+        const px = 256 + Math.cos(a) * 192;
+        const py = 256 + Math.sin(a) * 192;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Iconic 5-Leaf Black Clover silhouette in center with blazing crimson outline!
+      ctx.save();
+      ctx.translate(256, 256);
+      for (let leaf = 0; leaf < 5; leaf++) {
+        ctx.save();
+        ctx.rotate((leaf / 5) * Math.PI * 2 - Math.PI * 0.5);
+        ctx.fillStyle = '#070408';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.bezierCurveTo(-52, -46, -56, -124, 0, -138);
+        ctx.bezierCurveTo(56, -124, 52, -46, 0, -14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Center obsidian-crimson core
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      const tex = this.setSRGB(new THREE.CanvasTexture(c));
+      tex.anisotropy = 4;
+      return tex;
+    };
+
+    this.astaSigilTexCache = {
+      baseRing: makeBaseRing(),
+      fiveLeafSigil: makeFiveLeafSigil()
+    };
+    return this.astaSigilTexCache;
   }
 
   // Cached procedural 512x512 sculpted muscle PBR texture set for Kaido (Base Bronzed Tan, Crimson-Gold Dragon Tattoo,
@@ -1530,6 +1691,73 @@ class CharacterModelFactory {
     }
   }
 
+  // Synchronize Asta's 2 Real Roblox Studio GLB Forms (0 = Base Asta 1.0x | 1 = Black Asta Devil Berserk 1.04x!)
+  syncAstaObjVisibility(ex, formIndex = 0) {
+    if (!ex) return;
+    const isF1 = (formIndex | 0) >= 1;
+    const refs = ex.astaObjRefs || {};
+
+    const hasF1Head = !!refs.f1Head;
+    const hasF2Head = !!refs.f2Head;
+    const hasF1Body = !!(refs.f1Torso && refs.f1LArm && refs.f1RArm && refs.f1LLeg && refs.f1RLeg);
+    const hasF2Body = !!(refs.f2Torso && refs.f2LArm && refs.f2RArm && refs.f2LLeg && refs.f2RLeg);
+    const useF2Head = isF1 && hasF2Head;
+    const useF2Body = isF1 && hasF2Body;
+    const activeHead = useF2Head || hasF1Head;
+    const activeBody = useF2Body || hasF1Body;
+
+    if (refs.f1Head) refs.f1Head.visible = !useF2Head;
+    if (refs.f2Head) refs.f2Head.visible = useF2Head;
+
+    if (refs.f1Torso) refs.f1Torso.visible = !useF2Body;
+    if (refs.f1LArm) refs.f1LArm.visible = !useF2Body;
+    if (refs.f1RArm) refs.f1RArm.visible = !useF2Body;
+    if (refs.f1LLeg) refs.f1LLeg.visible = !useF2Body;
+    if (refs.f1RLeg) refs.f1RLeg.visible = !useF2Body;
+
+    if (refs.f2Torso) refs.f2Torso.visible = useF2Body;
+    if (refs.f2LArm) refs.f2LArm.visible = useF2Body;
+    if (refs.f2RArm) refs.f2RArm.visible = useF2Body;
+    if (refs.f2LLeg) refs.f2LLeg.visible = useF2Body;
+    if (refs.f2RLeg) refs.f2RLeg.visible = useF2Body;
+
+    // Hide fallback R6 boxes once real Asta GLBs finish loading!
+    if (ex.r6HeadMesh) ex.r6HeadMesh.visible = !activeHead;
+    if (ex.astaHeadTopDome) ex.astaHeadTopDome.visible = !activeHead;
+    if (ex.astaHeadBotDome) ex.astaHeadBotDome.visible = !activeHead;
+    if (ex.faceDecalMesh) ex.faceDecalMesh.visible = !activeHead;
+    if (ex.r6TorsoMesh) ex.r6TorsoMesh.visible = !activeBody;
+    if (ex.armMeshes && ex.armMeshes.length >= 2) {
+      ex.armMeshes[0].visible = !activeBody;
+      ex.armMeshes[1].visible = !activeBody;
+    }
+    if (ex.legMeshes && ex.legMeshes.length >= 2) {
+      ex.legMeshes[0].visible = !activeBody;
+      ex.legMeshes[1].visible = !activeBody;
+    }
+
+    // Devil Wings, Devil Tail & Cinematic Anti-Magic Form 0 vs Form 1 Auras!
+    if (ex.astaBigWingPivot) ex.astaBigWingPivot.visible = isF1;
+    if (ex.astaMiniWingPivot) ex.astaMiniWingPivot.visible = isF1;
+    if (ex.astaTailPivot) ex.astaTailPivot.visible = isF1;
+    if (ex.astaForm0Ring) ex.astaForm0Ring.visible = !isF1;
+    if (ex.astaForm1Parts) {
+      for (let i = 0; i < ex.astaForm1Parts.length; i++) {
+        ex.astaForm1Parts[i].visible = isF1;
+      }
+    }
+    if (ex.astaSwordAura) {
+      ex.astaSwordAura.visible = isF1;
+      if (ex.astaSwordAuraMat) {
+        ex.astaSwordAuraMat.opacity = isF1 ? 0.62 : 0.0;
+      }
+    }
+    if (ex.astaSwordBladeMat && ex.astaSwordBladeMat.emissive) {
+      ex.astaSwordBladeMat.emissive.setHex(isF1 ? 0x991b1b : 0x1a0406);
+      ex.astaSwordBladeMat.emissiveIntensity = isF1 ? 0.24 : 0.04;
+    }
+  }
+
   // Standardized Roblox R6 smooth domed head (radius 0.36, height 0.60) + Curved-Plane Face Decal (+Z, ZERO Z-fighting)
   buildR6Head(head, skinMat, topCapMat, extra) {
     const headCyl = new THREE.Mesh(
@@ -1745,6 +1973,7 @@ class CharacterModelFactory {
     if (charId === 'gilgamesh') return this.createGilgameshFaceOverlay(parseInt(formKey, 10) || 0, state);
     if (charId === 'jinwoo') return this.createJinWooFaceOverlay(formKey, state);
     if (charId === 'kaido') return this.createKaidoFaceOverlay(parseInt(formKey, 10) || 0, state);
+    if (charId === 'asta') return this.createAstaFaceOverlay(parseInt(formKey, 10) || 0, state);
     if (charId === 'naruto') return this.createNarutoFaceOverlay(parseInt(formKey, 10) || 0, state);
     return this.createSaberFaceOverlay(parseInt(formKey, 10) >= 1, state);
   }
@@ -3156,6 +3385,39 @@ class CharacterModelFactory {
     });
   }
 
+  // Fallback curved face overlay for Asta until real asta_f1/f2_head.glb loads!
+  createAstaFaceOverlay(formIndex = 0, state = 'idle') {
+    return this.createCurvedFaceOverlay((ctx, ectx) => {
+      const cx = 256, ey = 264, eyeDx = 114;
+      const isBlack = formIndex >= 1;
+      [-1, 1].forEach((s) => {
+        const ex = cx + s * eyeDx;
+        const isDevilEye = isBlack && s < 0;
+        ctx.fillStyle = isDevilEye ? '#111116' : '#ffffff';
+        ctx.beginPath(); ctx.ellipse(ex, ey, 46, 36, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isDevilEye ? '#ef4444' : '#22c55e';
+        ctx.beginPath(); ctx.ellipse(ex, ey + 2, 26, 26, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath(); ctx.arc(ex, ey + 2, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#09090b'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(ex - 48, ey - 32); ctx.lineTo(ex + 48, ey - 24); ctx.stroke();
+        if (isDevilEye) {
+          ectx.fillStyle = '#ff2a3c';
+          ectx.beginPath(); ectx.ellipse(ex, ey + 2, 28, 28, 0, 0, Math.PI * 2); ectx.fill();
+        }
+      });
+      ctx.strokeStyle = '#18181b'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (state === 'attack') {
+        ctx.fillStyle = '#7f1d1d';
+        ctx.roundRect(cx - 56, 358, 112, 54, 18); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.moveTo(cx - 46, 378); ctx.quadraticCurveTo(cx, 396, cx + 46, 374); ctx.stroke();
+      }
+      return isBlack ? 1.5 : 0;
+    });
+  }
+
   // --- 5. NARUTO 512x512 TRANSPARENT 4-EXPRESSION FACE OVERLAY (Base / Sage / 4-Tail / 8-Tail / KCM2) ---
   createNarutoFaceOverlay(formIndex = 0, state = 'idle') {
     return this.createCurvedFaceOverlay((ctx, ectx) => {
@@ -3897,6 +4159,8 @@ class CharacterModelFactory {
       this.dressJinWooR6(torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, extra);
     } else if (charId === 'kaido') {
       this.dressKaidoR6(torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, extra, root, rigRoot);
+    } else if (charId === 'asta') {
+      this.dressAstaR6(torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, extra, root);
     } else if (charId === 'naruto') {
       this.dressNarutoR6(torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, extra);
     } else {
@@ -10177,6 +10441,409 @@ class CharacterModelFactory {
     this.pendingAssetPromises.push(kaidoLoadPromise);
   }
 
+  // =========================================================================
+  // 5C. ASTA — BLACK CLOVER (ABA) (2 FORMS: Base Asta 1.0x -> Black Asta / Devil Berserk 1.04x!)
+  // =========================================================================
+  dressAstaR6(torso, head, lArm, rArm, lLeg, rLeg, extra, root) {
+    extra.astaObjRefs = {};
+    extra.astaFormIndex = 0;
+    extra.astaForm1Parts = [];
+    extra.astaLightning = [];
+    extra.astaDividerScale = 1.0;
+
+    const fallbackSkin = new THREE.MeshStandardMaterial({ color: 0xf4c7a1, roughness: 0.62, metalness: 0.02 });
+    const fallbackBlack = new THREE.MeshStandardMaterial({ color: 0x111218, roughness: 0.65, metalness: 0.08 });
+    const fallbackAsh = new THREE.MeshStandardMaterial({ color: 0xb9bcb2, roughness: 0.56, metalness: 0.06 });
+
+    // 1. Instant R6 Fallback Head/Torso/Limbs (auto-hidden cleanly once real asta_f1/f2_*.glb parts load!)
+    const headParts = this.buildR6Head(head, fallbackSkin, fallbackAsh, extra);
+    extra.astaHeadTopDome = headParts.topDome;
+    extra.astaHeadBotDome = headParts.botDome;
+
+    const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.06, 0.52), fallbackBlack);
+    torsoMesh.position.y = 0.53;
+    torsoMesh.castShadow = true;
+    torso.add(torsoMesh);
+    extra.r6TorsoMesh = torsoMesh;
+
+    [lArm, rArm].forEach((arm) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.06, 0.52), fallbackBlack);
+      m.position.y = -0.51;
+      m.castShadow = true;
+      arm.add(m);
+      extra.armMeshes.push(m);
+    });
+    [lLeg, rLeg].forEach((leg) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.06, 0.52), fallbackBlack);
+      m.position.y = -0.53;
+      m.castShadow = true;
+      leg.add(m);
+      extra.legMeshes.push(m);
+    });
+
+    // 2. LIVE ANIMATED DEVIL WING & TAIL PIVOTS (Form 1 Black Asta, exact extractor anatomical coords!)
+    const bigWingPivot = new THREE.Group();
+    bigWingPivot.position.set(-0.315, 0.814, -0.262);
+    bigWingPivot.visible = false;
+    torso.add(bigWingPivot);
+    extra.astaBigWingPivot = bigWingPivot;
+
+    const miniWingPivot = new THREE.Group();
+    miniWingPivot.position.set(0.289, 0.761, -0.262);
+    miniWingPivot.visible = false;
+    torso.add(miniWingPivot);
+    extra.astaMiniWingPivot = miniWingPivot;
+
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0.0, 0.079, -0.262);
+    tailPivot.scale.setScalar(0.55);
+    tailPivot.visible = false;
+    torso.add(tailPivot);
+    extra.astaTailPivot = tailPivot;
+
+    // 3. DEMON-SLAYER GREATSWORD PIVOT IN lArm (Asta's Anti-Magic Right Hand -X! Dynamically scales up to 2.5x on Black Divider!)
+    const swordPivot = new THREE.Group();
+    swordPivot.position.set(-0.04, -0.96, 0.14);
+    swordPivot.rotation.set(Math.PI * 0.44, 0.0, 0.16);
+    lArm.add(swordPivot);
+    extra.astaSwordPivot = swordPivot;
+
+    // Sleek Translucent Crimson-Black Anti-Magic Flame Sheath (Form 1 Black Asta & Black Divider ONLY — ZERO opaque box, Form 0 stays pure forged black iron!)
+    const swordAuraGrp = new THREE.Group();
+    const swordAuraMat = new THREE.MeshBasicMaterial({
+      map: this.createFlameAuraTexture('rgba(239, 68, 68, 0.90)', 'rgba(12, 4, 10, 0.45)'),
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    const bladeAuraFront = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 2.08), swordAuraMat);
+    bladeAuraFront.position.set(0, 1.39, -0.055);
+    const bladeAuraSide = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 2.04), swordAuraMat);
+    bladeAuraSide.position.set(0, 1.39, -0.055);
+    bladeAuraSide.rotation.y = Math.PI * 0.5;
+    swordAuraGrp.add(bladeAuraFront, bladeAuraSide);
+    swordAuraGrp.visible = false;
+    swordPivot.add(swordAuraGrp);
+    extra.astaSwordAura = swordAuraGrp;
+    extra.astaSwordAuraMat = swordAuraMat;
+
+    // 4. CINEMATIC ANTI-MAGIC AURA SUITE (Form 0 Base Ring + Form 1 5-Leaf Clover Sigil, Devil Eye Flare, Lightning & Swirling Aura!)
+    const sigilTex = this.getAstaSigilTextures();
+
+    // Form 0: Subtle Dark-Crimson Anti-Magic Floor Ring
+    const form0Ring = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.45, 2.45),
+      new THREE.MeshBasicMaterial({
+        map: sigilTex.baseRing,
+        transparent: true,
+        opacity: 0.52,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      })
+    );
+    form0Ring.rotation.x = -Math.PI * 0.5;
+    form0Ring.position.y = 0.04;
+    form0Ring.renderOrder = 2;
+    if (root) root.add(form0Ring);
+    extra.astaForm0Ring = form0Ring;
+
+    // Form 1: Rotating Black-Crimson 5-Leaf Clover Devil Magic Ground Sigil Ring!
+    const fiveLeafRing = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.45, 3.45),
+      new THREE.MeshBasicMaterial({
+        map: sigilTex.fiveLeafSigil,
+        transparent: true,
+        opacity: 0.90,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      })
+    );
+    fiveLeafRing.rotation.x = -Math.PI * 0.5;
+    fiveLeafRing.position.y = 0.05;
+    fiveLeafRing.visible = false;
+    fiveLeafRing.renderOrder = 2;
+    if (root) root.add(fiveLeafRing);
+    extra.astaFiveLeafRing = fiveLeafRing;
+    extra.astaForm1Parts.push(fiveLeafRing);
+
+    // Form 1: Blazing Crimson Devil Right-Eye Flare (exact coordinates on asta_f2_head.glb!)
+    const devilEyeFlare = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.18, 0.10),
+      new THREE.MeshBasicMaterial({
+        map: this.createFlameAuraTexture('rgba(255, 120, 120, 0.98)', 'rgba(220, 38, 38, 0.72)'),
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      })
+    );
+    devilEyeFlare.position.set(-0.10, 0.28, 0.345);
+    devilEyeFlare.rotation.y = -0.14;
+    devilEyeFlare.renderOrder = 6;
+    devilEyeFlare.visible = false;
+    head.add(devilEyeFlare);
+    extra.astaDevilEyeFlare = devilEyeFlare;
+    extra.astaForm1Parts.push(devilEyeFlare);
+
+    // Form 1: Pitch-Black & Crimson Swirling Anti-Magic Devil Aura around Demon Right Arm!
+    const demonArmAura = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.28, 1.12, 14, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: this.createFlameAuraTexture('rgba(220, 38, 38, 0.88)', 'rgba(10, 4, 8, 0.75)'),
+        transparent: true,
+        opacity: 0.62,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      })
+    );
+    demonArmAura.position.set(0, -0.52, 0);
+    demonArmAura.visible = false;
+    lArm.add(demonArmAura);
+    extra.astaDemonArmAura = demonArmAura;
+    extra.astaForm1Parts.push(demonArmAura);
+
+    // Form 1: 6 Intermittent Jagged Black-Crimson Anti-Magic Lightning Arcs around Devil Wing, Horns & Sword!
+    const buildAntiMagicBolt = (pts, rad, colHex, isDark = false) => {
+      const crv = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+      const mat = new THREE.MeshBasicMaterial({
+        color: colHex,
+        transparent: !isDark,
+        opacity: isDark ? 1.0 : 0.95,
+        blending: isDark ? THREE.NormalBlending : THREE.AdditiveBlending,
+        depthWrite: isDark,
+        toneMapped: false
+      });
+      return new THREE.Mesh(new THREE.TubeGeometry(crv, 12, rad, 5, false), mat);
+    };
+    const lightningGrp = new THREE.Group();
+    const boltSpecs = [
+      [[-0.36, 0.92, -0.32], [-0.82, 1.48, -0.86], [-0.54, 2.08, -1.32], [-0.92, 2.68, -1.78]],
+      [[-0.58, 0.78, -0.45], [-1.04, 1.12, -1.10], [-0.72, 1.66, -1.58], [-1.08, 2.12, -2.02]],
+      [[-0.38, 1.44, 0.14], [-0.62, 1.82, 0.04], [-0.28, 2.14, 0.16], [0.18, 1.96, 0.08]],
+      [[-0.78, 0.62, 0.24], [-1.06, 0.22, 0.44], [-0.88, -0.24, 0.62], [-1.14, -0.64, 0.86]],
+      [[0.46, 0.86, -0.22], [0.76, 1.14, -0.64], [0.58, 0.66, -0.92], [0.88, 0.94, -1.24]],
+      [[-0.52, 0.34, 0.36], [-0.14, 0.62, 0.48], [0.24, 0.44, 0.42], [0.58, 0.72, 0.28]]
+    ];
+    boltSpecs.forEach((pts, idx) => {
+      const bw = new THREE.Group();
+      bw.add(buildAntiMagicBolt(pts, 0.022, 0xef4444, false));
+      bw.add(buildAntiMagicBolt(pts, 0.011, 0x070408, true));
+      lightningGrp.add(bw);
+      extra.astaLightning.push({ mesh: bw, phase: idx * 1.35 + 0.2 });
+    });
+    lightningGrp.visible = false;
+    torso.add(lightningGrp);
+    extra.astaForm1Parts.push(lightningGrp);
+
+    // Back Anti-Magic Flame Aura Planes (Form 1 Black Asta & [G] Charge!)
+    const auraGrp = new THREE.Group();
+    const flameMat = new THREE.MeshBasicMaterial({
+      map: this.createFlameAuraTexture('rgba(239, 68, 68, 0.94)', 'rgba(18, 6, 14, 0.72)'),
+      transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 3.6), flameMat);
+    p1.position.y = 0.74;
+    const p2 = p1.clone(); p2.rotation.y = Math.PI / 2;
+    auraGrp.add(p1, p2);
+    auraGrp.visible = false;
+    torso.add(auraGrp);
+    extra.astdBackAura = auraGrp;
+    extra.flameMat = flameMat;
+
+    // 5. REAL ROBLOX STUDIO ASTA MATERIALS (ALL flipY = false PNGs, crisp alpha face decals with ZERO white halo!)
+    const at = this.getAstaTextures();
+
+    const makeFaceDecalMat = (map, opts = {}) => new THREE.MeshBasicMaterial({
+      color: opts.color !== undefined ? opts.color : 0xffffff,
+      map,
+      transparent: true,
+      alphaTest: opts.alphaTest !== undefined ? opts.alphaTest : 0.05,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: opts.polyOffset || -2
+    });
+
+    const f1Mats = {
+      AstaHeadSkin: new THREE.MeshStandardMaterial({ color: 0xf4c7a1, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.35 }),
+      AstaFaceEyes: makeFaceDecalMat(at.f1Eyes, { alphaTest: 0.05, polyOffset: -2 }),
+      AstaFaceMouth: makeFaceDecalMat(at.f1Mouth, { alphaTest: 0.05, polyOffset: -3 }),
+      AstaLogo: new THREE.MeshStandardMaterial({
+        color: 0xffffff, map: at.f1Logo, transparent: true, alphaTest: 0.08,
+        roughness: 0.32, metalness: 0.45, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2
+      }),
+      AstaHairAsh: new THREE.MeshStandardMaterial({ color: 0xb9bcb2, roughness: 0.50, metalness: 0.06, envMapIntensity: 0.55, side: THREE.DoubleSide }),
+      AstaHeadband: new THREE.MeshStandardMaterial({ color: 0x111218, roughness: 0.58, metalness: 0.08, side: THREE.DoubleSide }),
+      AstaRedCloth: new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.62, metalness: 0.05, side: THREE.DoubleSide }),
+      AstaBody: new THREE.MeshStandardMaterial({ color: 0xffffff, map: at.f1Body, roughness: 0.56, metalness: 0.05, envMapIntensity: 0.45 }),
+      AstaGoldTrim: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.24, metalness: 0.84, envMapIntensity: 1.15, side: THREE.DoubleSide }),
+      AstaBlackCloth: new THREE.MeshStandardMaterial({ color: 0x111218, roughness: 0.62, metalness: 0.08, side: THREE.DoubleSide }),
+      AstaBeltLeather: new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.58, metalness: 0.12, side: THREE.DoubleSide })
+    };
+
+    const f2Mats = {
+      AstaHeadSkin: new THREE.MeshStandardMaterial({ color: 0xf4c7a1, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.35 }),
+      AstaFaceEyes: new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: at.f2Eyes,
+        emissive: new THREE.Color(0xff2a3c),
+        emissiveMap: at.f2EyesEmissive,
+        emissiveIntensity: 1.85,
+        transparent: true,
+        alphaTest: 0.05,
+        depthWrite: false,
+        roughness: 0.4,
+        metalness: 0.0,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
+      }),
+      AstaFaceSideR: new THREE.MeshStandardMaterial({
+        color: 0x060508, emissive: 0x3b070c, emissiveIntensity: 0.25,
+        roughness: 0.32, metalness: 0.22, depthWrite: false, transparent: true, opacity: 0.96,
+        side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1
+      }),
+      AstaFaceSideL: makeFaceDecalMat(at.f2SideL, { alphaTest: 0.05, polyOffset: -1 }),
+      AstaDevilHorn: new THREE.MeshPhysicalMaterial({
+        color: 0x0b0a10, emissive: 0x991b1b, emissiveIntensity: 0.34,
+        roughness: 0.22, metalness: 0.32, clearcoat: 0.55, clearcoatRoughness: 0.22, side: THREE.DoubleSide
+      }),
+      AstaHairAsh: new THREE.MeshStandardMaterial({ color: 0xb9bcb2, roughness: 0.50, metalness: 0.06, envMapIntensity: 0.55, side: THREE.DoubleSide }),
+      AstaHairBlack: new THREE.MeshPhysicalMaterial({
+        color: 0x09080e, emissive: 0x7f1d1d, emissiveIntensity: 0.24,
+        roughness: 0.26, metalness: 0.24, clearcoat: 0.48, clearcoatRoughness: 0.26, side: THREE.DoubleSide
+      }),
+      AstaHeadband: new THREE.MeshStandardMaterial({ color: 0x0e0f15, roughness: 0.56, metalness: 0.08, side: THREE.DoubleSide }),
+      AstaLogo: new THREE.MeshStandardMaterial({
+        color: 0xffffff, map: at.f2Logo, transparent: true, alphaTest: 0.08,
+        roughness: 0.32, metalness: 0.45, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2
+      }),
+      AstaRedCloth: new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.62, metalness: 0.05, side: THREE.DoubleSide }),
+      AstaBody: new THREE.MeshStandardMaterial({ color: 0xffffff, map: at.f2Body, roughness: 0.52, metalness: 0.08, envMapIntensity: 0.50 }),
+      AstaGoldTrim: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.24, metalness: 0.84, envMapIntensity: 1.15, side: THREE.DoubleSide }),
+      AstaBlackCloth: new THREE.MeshStandardMaterial({ color: 0x0d0e14, roughness: 0.60, metalness: 0.10, side: THREE.DoubleSide }),
+      AstaBeltLeather: new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.58, metalness: 0.12, side: THREE.DoubleSide }),
+      AstaDevilWing: new THREE.MeshPhysicalMaterial({
+        color: 0x09080e, emissive: 0x7f1d1d, emissiveIntensity: 0.30,
+        roughness: 0.26, metalness: 0.28, clearcoat: 0.52, clearcoatRoughness: 0.24, side: THREE.DoubleSide
+      })
+    };
+
+    const swordBladeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e2028,
+      emissive: 0x1a0406,
+      emissiveIntensity: 0.04,
+      roughness: 0.34,
+      metalness: 0.82,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 1.05,
+      side: THREE.DoubleSide
+    });
+    const swordHiltMat = new THREE.MeshStandardMaterial({
+      color: 0x12141a,
+      roughness: 0.46,
+      metalness: 0.56,
+      envMapIntensity: 0.85,
+      side: THREE.DoubleSide
+    });
+    extra.astaSwordBladeMat = swordBladeMat;
+
+    const bindAstaPart = (obj, matMap, opts = {}) => {
+      if (!obj) return;
+      obj.traverse((ch) => {
+        if (!ch.isMesh || !ch.material) return;
+        const mapOne = (m) => {
+          const nm = (m && m.name) ? m.name : '';
+          return matMap[nm] || m;
+        };
+        if (Array.isArray(ch.material)) {
+          ch.material = ch.material.map(mapOne);
+        } else {
+          const nm = ch.material.name || '';
+          ch.material = mapOne(ch.material);
+          if (nm === 'AstaFaceEyes' || nm === 'AstaFaceSideL' || nm === 'AstaFaceSideR') {
+            ch.renderOrder = 3;
+            ch.castShadow = false;
+          } else if (nm === 'AstaFaceMouth') {
+            ch.renderOrder = 4;
+            ch.castShadow = false;
+          } else {
+            ch.castShadow = true;
+            ch.receiveShadow = true;
+          }
+        }
+      });
+    };
+
+    // 6. ASYNC LOAD ALL 16 REAL BINARY .GLB PARTS FOR ASTA (Form 0, Form 1, Wings, Tail & Demon-Slayer Sword!)
+    const f1Dir = 'assets/models/asta/form1/';
+    const f2Dir = 'assets/models/asta/form2/';
+    const f1LoadPromise = Promise.all([
+      this.loadGlbPart(f1Dir + 'asta_f1_head.glb'),
+      this.loadGlbPart(f1Dir + 'asta_f1_torso.glb'),
+      this.loadGlbPart(f1Dir + 'asta_f1_larm.glb'),
+      this.loadGlbPart(f1Dir + 'asta_f1_rarm.glb'),
+      this.loadGlbPart(f1Dir + 'asta_f1_lleg.glb'),
+      this.loadGlbPart(f1Dir + 'asta_f1_rleg.glb'),
+      this.loadGlbPart('assets/models/asta/weapon/asta_sword_w1.glb')
+    ]).then(([f1Head, f1Torso, f1LArm, f1RArm, f1LLeg, f1RLeg, sword]) => {
+      if (f1Head) { bindAstaPart(f1Head, f1Mats, { isHead: true }); head.add(f1Head); extra.astaObjRefs.f1Head = f1Head; }
+      if (f1Torso) { bindAstaPart(f1Torso, f1Mats); torso.add(f1Torso); extra.astaObjRefs.f1Torso = f1Torso; }
+      if (f1LArm) { bindAstaPart(f1LArm, f1Mats); lArm.add(f1LArm); extra.astaObjRefs.f1LArm = f1LArm; }
+      if (f1RArm) { bindAstaPart(f1RArm, f1Mats); rArm.add(f1RArm); extra.astaObjRefs.f1RArm = f1RArm; }
+      if (f1LLeg) { bindAstaPart(f1LLeg, f1Mats); lLeg.add(f1LLeg); extra.astaObjRefs.f1LLeg = f1LLeg; }
+      if (f1RLeg) { bindAstaPart(f1RLeg, f1Mats); rLeg.add(f1RLeg); extra.astaObjRefs.f1RLeg = f1RLeg; }
+      if (sword) {
+        bindAstaPart(sword, { AstaSwordBlade: swordBladeMat, AstaSwordHilt: swordHiltMat });
+        swordPivot.add(sword);
+        extra.astaObjRefs.sword = sword;
+      }
+      this.syncAstaObjVisibility(extra, extra.astaFormIndex || 0);
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('anime-assets-ready', { detail: { charId: 'asta' } }));
+      }
+    });
+
+    const f2LoadPromise = Promise.all([
+      this.loadGlbPart(f2Dir + 'asta_f2_head.glb'),
+      this.loadGlbPart(f2Dir + 'asta_f2_torso.glb'),
+      this.loadGlbPart(f2Dir + 'asta_f2_larm.glb'),
+      this.loadGlbPart(f2Dir + 'asta_f2_rarm.glb'),
+      this.loadGlbPart(f2Dir + 'asta_f2_lleg.glb'),
+      this.loadGlbPart(f2Dir + 'asta_f2_rleg.glb'),
+      this.loadGlbPart(f2Dir + 'asta_f2_wing_big.glb'),
+      this.loadGlbPart(f2Dir + 'asta_f2_wing_mini.glb'),
+      this.loadGlbPart(f2Dir + 'asta_f2_tail.glb')
+    ]).then(([f2Head, f2Torso, f2LArm, f2RArm, f2LLeg, f2RLeg, wingBig, wingMini, devilTail]) => {
+      if (f2Head) { bindAstaPart(f2Head, f2Mats, { isHead: true }); head.add(f2Head); extra.astaObjRefs.f2Head = f2Head; }
+      if (f2Torso) { bindAstaPart(f2Torso, f2Mats); torso.add(f2Torso); extra.astaObjRefs.f2Torso = f2Torso; }
+      if (f2LArm) { bindAstaPart(f2LArm, f2Mats); lArm.add(f2LArm); extra.astaObjRefs.f2LArm = f2LArm; }
+      if (f2RArm) { bindAstaPart(f2RArm, f2Mats); rArm.add(f2RArm); extra.astaObjRefs.f2RArm = f2RArm; }
+      if (f2LLeg) { bindAstaPart(f2LLeg, f2Mats); lLeg.add(f2LLeg); extra.astaObjRefs.f2LLeg = f2LLeg; }
+      if (f2RLeg) { bindAstaPart(f2RLeg, f2Mats); rLeg.add(f2RLeg); extra.astaObjRefs.f2RLeg = f2RLeg; }
+      if (wingBig) { bindAstaPart(wingBig, f2Mats); bigWingPivot.add(wingBig); extra.astaObjRefs.wingBig = wingBig; }
+      if (wingMini) { bindAstaPart(wingMini, f2Mats); miniWingPivot.add(wingMini); extra.astaObjRefs.wingMini = wingMini; }
+      if (devilTail) { bindAstaPart(devilTail, f2Mats); tailPivot.add(devilTail); extra.astaObjRefs.devilTail = devilTail; }
+      this.syncAstaObjVisibility(extra, extra.astaFormIndex || 0);
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('anime-assets-ready', { detail: { charId: 'asta', form: 1 } }));
+      }
+    });
+
+    this.pendingAssetPromises.push(f1LoadPromise, f2LoadPromise);
+  }
+
   // ---- LEGACY JIN-WOO FALLBACK (redirected to R6) ----
   dressJinWoo(torso, head, lArm, rArm, lLeg, rLeg, skinMat, extra) {
     const coatMat = new THREE.MeshToonMaterial({ color: 0x111320 });
@@ -10635,6 +11302,24 @@ class CharacterModelFactory {
       visual.auraShell.material.opacity = 0;
     }
 
+    // --- ASTA — BLACK CLOVER (ABA) (0 = Base Asta 1.0x | 1 = Black Asta Devil Berserk 1.04x!) ---
+    if (visual.charId === 'asta') {
+      const fi = Math.max(0, Math.min(1, formIndex | 0));
+      ex.astaFormIndex = fi;
+      this.syncAstaObjVisibility(ex, fi);
+
+      const formScale = fi >= 1 ? 1.04 : 1.0;
+      if (visual.root) visual.root.scale.setScalar(formScale);
+
+      if (ex.astdBackAura && ex.flameMat) {
+        ex.astdBackAura.visible = fi >= 1;
+        ex.astdBackAura.scale.setScalar(fi >= 1 ? 1.12 : 1.0);
+        ex.flameMat.map = this.createFlameAuraTexture('rgba(239, 68, 68, 0.95)', 'rgba(14, 4, 10, 0.72)');
+        ex.flameMat.needsUpdate = true;
+      }
+      visual.auraShell.material.opacity = 0;
+    }
+
     // --- NARUTO R6: 1=SAGE MODE, 2=4-TAILS V2, 3=8-TAILS SKELETON, 4=KURAMA KCM2 ---
     if (visual.charId === 'naruto') {
       const nMats = this.createNarutoR6Materials(formIndex);
@@ -10717,8 +11402,8 @@ class CharacterModelFactory {
       return;
     }
 
-    // Aura & Form Extras Animation (Goku, Luffy, Gilgamesh, Jin-Woo, Kaido & Naruto use soft flame aura planes!)
-    const usesFlamePlanes = visual.charId === 'goku' || visual.charId === 'luffy' || visual.charId === 'gilgamesh' || visual.charId === 'jinwoo' || visual.charId === 'kaido' || visual.charId === 'naruto';
+    // Aura & Form Extras Animation (Goku, Luffy, Gilgamesh, Jin-Woo, Kaido, Asta & Naruto use soft flame aura planes!)
+    const usesFlamePlanes = visual.charId === 'goku' || visual.charId === 'luffy' || visual.charId === 'gilgamesh' || visual.charId === 'jinwoo' || visual.charId === 'kaido' || visual.charId === 'asta' || visual.charId === 'naruto';
     if (!usesFlamePlanes && (visual.awakened || visual.formIndex > 0 || state.charging || state.anim === 'cast_beam' || state.anim === 'ultimate')) {
       visual.auraShell.material.opacity = state.charging ? 0.42 : (0.24 + Math.sin(elapsed * 14) * 0.1);
       visual.auraShell.rotation.y += dt * (state.charging ? 8.5 : 4.0);
@@ -10883,6 +11568,70 @@ class CharacterModelFactory {
       }
     }
 
+    // Asta (Black Clover / ABA) Dynamic Devil Wings, Devil Tail, Black Divider Sword Scale & Anti-Magic Auras!
+    if (visual.charId === 'asta') {
+      const isF1 = visual.formIndex >= 1;
+      const isAction = state.anim === 'attack' || state.anim === 'skill' || state.anim === 'dash' || !state.onGround || state.anim === 'ultimate';
+      const flapFreq = isAction ? 11.5 : 4.2;
+      const flapAmp = isAction ? 0.42 : 0.20;
+
+      // Dynamic organic flapping on Big Devil Wing (fanned dramatically outward so serrated wing silhouette pops in front view!) & counter-flap on Mini Wing!
+      if (visual.extra.astaBigWingPivot && visual.extra.astaBigWingPivot.visible) {
+        visual.extra.astaBigWingPivot.rotation.y = 0.62 + Math.sin(elapsed * flapFreq) * flapAmp;
+        visual.extra.astaBigWingPivot.rotation.z = 0.24 + Math.cos(elapsed * flapFreq * 0.85) * (flapAmp * 0.45);
+        visual.extra.astaBigWingPivot.rotation.x = -0.10;
+      }
+      if (visual.extra.astaMiniWingPivot && visual.extra.astaMiniWingPivot.visible) {
+        visual.extra.astaMiniWingPivot.rotation.y = -0.45 - Math.sin(elapsed * flapFreq + 0.5) * (flapAmp * 0.65);
+        visual.extra.astaMiniWingPivot.rotation.z = -0.18 - Math.cos(elapsed * flapFreq * 0.85) * (flapAmp * 0.32);
+      }
+      // Sleek curved serpentine whip swish on proportional Devil Tail (0.55x scale, angled downward-back)!
+      if (visual.extra.astaTailPivot && visual.extra.astaTailPivot.visible) {
+        visual.extra.astaTailPivot.rotation.y = Math.sin(elapsed * 5.6) * 0.42;
+        visual.extra.astaTailPivot.rotation.x = 0.25 + Math.cos(elapsed * 3.8) * 0.14;
+      }
+      // Black Divider colossal Demon-Slayer Sword enlargement (smooth lerp up to 2.5x when state.astaDividerTimer > 0!)
+      const divActive = ((state.astaDividerTimer || 0) > 0) || ((visual.extra.astaDividerTimer || 0) > 0);
+      if ((visual.extra.astaDividerTimer || 0) > 0) {
+        visual.extra.astaDividerTimer = Math.max(0, visual.extra.astaDividerTimer - dt);
+      }
+      const targetSwordScale = divActive ? 2.5 : (isF1 ? 1.08 : 1.0);
+      visual.extra.astaDividerScale = (visual.extra.astaDividerScale || 1.0) + (targetSwordScale - (visual.extra.astaDividerScale || 1.0)) * Math.min(1, dt * 14);
+      if (visual.extra.astaSwordPivot) {
+        visual.extra.astaSwordPivot.scale.setScalar(visual.extra.astaDividerScale);
+      }
+      if (visual.extra.astaSwordAura && visual.extra.astaSwordAuraMat) {
+        visual.extra.astaSwordAura.visible = isF1 || divActive;
+        if (visual.extra.astaSwordAura.visible) {
+          const baseOp = divActive ? 0.85 : 0.56;
+          visual.extra.astaSwordAuraMat.opacity = Math.min(0.95, baseOp + Math.sin(elapsed * 16) * 0.14);
+        }
+      }
+      // Form 0 & Form 1 Ground Sigils, Devil Eye Pulse, Demon Arm Aura & Anti-Magic Lightning!
+      if (visual.extra.astaForm0Ring && visual.extra.astaForm0Ring.visible) {
+        visual.extra.astaForm0Ring.rotation.z -= dt * 0.65;
+        visual.extra.astaForm0Ring.material.opacity = (isAction || state.charging) ? 0.78 : (0.42 + Math.sin(elapsed * 3.6) * 0.10);
+      }
+      if (visual.extra.astaFiveLeafRing && visual.extra.astaFiveLeafRing.visible) {
+        visual.extra.astaFiveLeafRing.rotation.z += dt * 1.05;
+        const s5 = 0.96 + Math.sin(elapsed * 4.8) * 0.06;
+        visual.extra.astaFiveLeafRing.scale.set(s5, s5, 1);
+      }
+      if (visual.extra.astaDemonArmAura && visual.extra.astaDemonArmAura.visible) {
+        visual.extra.astaDemonArmAura.rotation.y += dt * 6.2;
+      }
+      if (visual.extra.astaDevilEyeFlare && visual.extra.astaDevilEyeFlare.visible) {
+        const ef = 0.92 + Math.sin(elapsed * 14.0) * 0.14;
+        visual.extra.astaDevilEyeFlare.scale.set(ef, ef, 1);
+      }
+      if (visual.extra.astaLightning && visual.extra.astaLightning.length && isF1) {
+        visual.extra.astaLightning.forEach((bl) => {
+          const flash = Math.sin(elapsed * 17.0 + bl.phase * 2.9) * Math.cos(elapsed * 6.8 + bl.phase);
+          bl.mesh.visible = flash > (isAction ? 0.12 : 0.28);
+        });
+      }
+    }
+
     if (visual.extra.kuramaTails.length && visual.formIndex > 0) {
       visual.extra.kuramaTails.forEach((tail, idx) => {
         if (tail.visible) tail.rotation.y = Math.sin(elapsed * 6.5 + idx * 0.75) * 0.35;
@@ -11023,6 +11772,15 @@ class CharacterModelFactory {
         lArmRz = odd ? -0.28 : 0.42;
         rArmRx = -0.45; rArmRz = 0.32;
         lLegRx = -0.26; rLegRx = 0.26;
+      } else if (visual.charId === 'asta') {
+        // Heavy Demon-Slayer Greatsword cleaving swing with lArm (Anti-Magic Right Arm)!
+        const divSwing = (state.astaDividerTimer || 0) > 0;
+        torsoRy = divSwing ? 0.22 : (odd ? -0.64 : 0.72);
+        torsoRx = divSwing ? 0.34 : 0.24;
+        lArmRx = divSwing ? (-2.25 + swing * 1.45) : (-1.92 + swing * 1.25);
+        lArmRz = odd ? -0.22 : 0.36;
+        rArmRx = -0.52; rArmRz = 0.28;
+        lLegRx = -0.28; rLegRx = 0.28;
       } else {
         torsoRy = odd ? -0.55 : 0.55;
         torsoRx = 0.2;
@@ -11055,6 +11813,7 @@ class CharacterModelFactory {
       const isGilgamesh = visual.charId === 'gilgamesh';
       const isJinWoo = visual.charId === 'jinwoo';
       const isKaido = visual.charId === 'kaido';
+      const isAsta = visual.charId === 'asta';
       const b = Math.sin(elapsed * (isBoundman ? 8.5 : 3.4));
       hipY = baseHipY - 0.02 + (isBoundman ? Math.abs(b) * 0.24 : b * 0.035);
       if (isGilgamesh) {
@@ -11087,6 +11846,16 @@ class CharacterModelFactory {
         rArmRz = 0.14;
         lLegRx = -0.06;
         rLegRx = 0.06;
+      } else if (isAsta) {
+        // Heroic Black Bulls stance holding Demon-Slayer Greatsword poised outward-left in lArm (ZERO clipping/overlap!)
+        torsoRy = 0.12;
+        torsoRx = 0.04;
+        lArmRx = -0.24 - b * 0.04;
+        rArmRx = 0.12 + b * 0.03;
+        lArmRz = -0.22;
+        rArmRz = 0.16;
+        lLegRx = -0.08;
+        rLegRx = 0.08;
       } else {
         torsoRy = 0.16;
         lArmRx = -0.52 + b * 0.05;

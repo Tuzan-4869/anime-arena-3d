@@ -1107,6 +1107,79 @@ class CombatEngine {
         this.vfxPool.spawnDustBurst(fPt, 20, { spread: 5.5, speed: 18, colorHex: 0x0c4a6e, scale: 1.5, duration: 0.85 });
         this.vfxPool.spawnRadialSparks(kPos.clone().add(new THREE.Vector3(0, 4.5, 0)), '#38bdf8', 26, 1.4);
       }
+    } else if (fighter.charId === 'asta' && nextIdx >= 1) {
+      // FORM 0 -> FORM 1 (BLACK ASTA — DEVIL BERSERK!): Colossal Pitch-Black & Blazing Crimson Anti-Magic Vortex Pillar + 5-Leaf Grimoire Seal + 8 Bolts!
+      this.game.showSkillBanner('BLACK ASTA — DEVIL BERSERK!!', '#ef4444');
+      this.game.addShake(1.15);
+      const aPos = fighter.pos.clone();
+      const awakenGrp = new THREE.Group();
+      awakenGrp.position.set(aPos.x, 0, aPos.z);
+
+      const sealMat = new THREE.MeshBasicMaterial({
+        map: this.getAstaFiveLeafSealTexture(),
+        transparent: true,
+        opacity: 0.96,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      });
+      const sealDisc = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 16.0), sealMat);
+      sealDisc.rotation.x = -Math.PI / 2;
+      sealDisc.position.y = 0.14;
+
+      const voidPillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.6, 4.2, 42, 18, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x07010a, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })
+      );
+      voidPillar.position.y = 21;
+      const crimsonPillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.4, 5.2, 42, 18, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
+      );
+      crimsonPillar.position.y = 21;
+      const vortexShell = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.6, 2.2, 18, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
+      );
+      vortexShell.position.y = 9;
+
+      awakenGrp.add(sealDisc, voidPillar, crimsonPillar, vortexShell);
+      this.scene.add(awakenGrp);
+      this.effects.push({
+        mesh: awakenGrp,
+        life: 1.25,
+        maxLife: 1.25,
+        update: (e, dt) => {
+          const r = e.life / e.maxLife;
+          const p = 1 - r;
+          sealDisc.rotation.z += dt * 2.4;
+          vortexShell.rotation.y += dt * 7.5;
+          voidPillar.scale.set(0.85 + p * 1.05, 1, 0.85 + p * 1.05);
+          crimsonPillar.scale.set(0.85 + p * 1.15, 1, 0.85 + p * 1.15);
+          sealMat.opacity = r * 0.96;
+          voidPillar.material.opacity = r * 0.88;
+          crimsonPillar.material.opacity = r * 0.72;
+          vortexShell.material.opacity = r * 0.45;
+        }
+      });
+
+      // 8 Jagged Black-Crimson Anti-Magic Lightning Bolts erupting outward!
+      for (let bi = 0; bi < 8; bi++) {
+        const ba = (bi / 8) * Math.PI * 2;
+        this.spawnConquerorLightning(
+          aPos.clone().add(new THREE.Vector3(0, 2.2, 0)),
+          aPos.clone().add(new THREE.Vector3(Math.cos(ba) * 11.5, 0.6 + (bi % 3) * 3.8, Math.sin(ba) * 11.5)),
+          { color: bi % 2 === 0 ? 0xdc2626 : 0xef4444, thickness: 0.26, life: 0.56, segs: 10, jitter: 1.4 }
+        );
+      }
+      if (this.vfxPool) {
+        const fPt = new THREE.Vector3(aPos.x, 0.2, aPos.z);
+        this.vfxPool.spawnShockwaveRing(fPt, 0xdc2626, 22.0, 0.72);
+        this.vfxPool.spawnShockwaveRing(fPt.clone().add(new THREE.Vector3(0, 0.08, 0)), 0xef4444, 15.0, 0.54);
+        this.vfxPool.spawnDustBurst(fPt, 18, { spread: 3.4, speed: 14, colorHex: 0x450a0a, scale: 1.25, duration: 0.7 });
+        this.vfxPool.spawnRadialSparks(aPos.clone().add(new THREE.Vector3(0, 2.2, 0)), '#ef4444', 26, 1.35);
+      }
     } else {
       this.game.showSkillBanner(`${fighter.config.name}: ${form.name.toUpperCase()} (${form.badge})${healNote}!`, form.auraColor || '#fde047');
     }
@@ -1269,7 +1342,7 @@ class CombatEngine {
 
     // Heavy / Special / Finisher / Ultimate ground Shockwave Ring + pooled foot-level Dust Burst
     const sType = skill.type || '';
-    const isLightBasic = (sType === 'melee' || sType === 'aba_chain_m1' || sType === 'jinwoo_spatial_m1' || sType === 'kaido_kanabo_m1' || sType === 'kaido_dragon_bite_m1' || sType === 'sj_dodge_roll' || sType === 'sj_dagger_slash');
+    const isLightBasic = (sType === 'melee' || sType === 'aba_chain_m1' || sType === 'jinwoo_spatial_m1' || sType === 'kaido_kanabo_m1' || sType === 'kaido_dragon_bite_m1' || sType === 'asta_sword_m1' || sType === 'sj_dodge_roll' || sType === 'sj_dagger_slash');
     if (!isLightBasic) {
       const isUlt = (
         slotIndex === 6 ||
@@ -1285,7 +1358,9 @@ class CombatEngine {
         sType.includes('heavens_throne') ||
         sType.includes('ragnarok') ||
         sType.includes('sky_split') ||
-        sType.includes('flame_bagua')
+        sType.includes('flame_bagua') ||
+        sType.includes('fate_release') ||
+        sType.includes('infinite_slash')
       );
       const isSpecialOrHeavy = isUlt || (
         slotIndex !== 5 && (
@@ -1631,6 +1706,34 @@ class CombatEngine {
         break;
       case 'kaido_flame_bagua':
         this.doKaidoFlameBagua(attacker, target, fwd, skill, dmgScale);
+        break;
+      // --- ASTA — BLACK CLOVER (2-FORM ABA ANTI-MAGIC MOVESET) ---
+      case 'asta_sword_m1':
+        this.doAstaSwordM1(attacker, target, skill, fwd, dmgScale);
+        break;
+      case 'asta_bull_thrust':
+        this.doAstaBullThrust(attacker, target, fwd, skill, dmgScale);
+        break;
+      case 'asta_black_slash':
+        this.doAstaBlackSlash(attacker, target, fwd, skill, dmgScale);
+        break;
+      case 'asta_counter':
+        this.doAstaCounter(attacker, target, skill, dmgScale);
+        break;
+      case 'asta_black_hurricane':
+        this.doAstaBlackHurricane(attacker, target, fwd, skill, dmgScale);
+        break;
+      case 'asta_fate_release':
+        this.doAstaFateRelease(attacker, target, skill, dmgScale);
+        break;
+      case 'asta_black_meteorite':
+        this.doAstaBlackMeteorite(attacker, target, fwd, skill, dmgScale);
+        break;
+      case 'asta_black_divider':
+        this.doAstaBlackDivider(attacker, target, fwd, skill, dmgScale);
+        break;
+      case 'asta_infinite_slash':
+        this.doAstaInfiniteSlash(attacker, target, fwd, skill, dmgScale);
         break;
       case 'wind_wave':
         sfx.play('rasengan');
@@ -9463,6 +9566,1108 @@ class CombatEngine {
     });
   }
 
+  // =========================================================================
+  // ASTA — BLACK CLOVER (2-FORM ABA ANTI-MAGIC MOVESET & PASSIVE!)
+  // Form 0: Base Asta (Demon-Slayer) | Form 1: Black Asta — Devil Berserk
+  // =========================================================================
+
+  // Anti-Magic Passive: Drains enemy energy on hit (half on block) + crisp red popup on heavy drains!
+  drainAntiMagicEnergy(target, amount, showPopup = false) {
+    if (!target || target.hp <= 0 || !amount || amount <= 0) return 0;
+    const drain = target.blocking ? Math.max(1, Math.round(amount * 0.5)) : Math.round(amount);
+    const before = typeof target.energy === 'number' ? target.energy : 0;
+    const actual = Math.min(before, drain);
+    target.energy = Math.max(0, before - drain);
+    if (showPopup && drain >= 6 && this.game && typeof this.game.spawnDamagePopup === 'function') {
+      this.game.spawnDamagePopup(
+        target.pos.clone().add(new THREE.Vector3(0, 0.9, 0)),
+        `-${drain} EN (ANTI-MAGIC)`,
+        '#ef4444'
+      );
+    }
+    return actual;
+  }
+
+  // Cached 512x512 5-Leaf Grimoire Crimson-Black Anti-Magic Ground Seal Texture!
+  getAstaFiveLeafSealTexture() {
+    if (this._astaFiveLeafTex) return this._astaFiveLeafTex;
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const cx = 256, cy = 256;
+    ctx.clearRect(0, 0, 512, 512);
+
+    // Abyssal pitch-black void core fading into blazing crimson-red halo
+    const g = ctx.createRadialGradient(cx, cy, 16, cx, cy, 248);
+    g.addColorStop(0.0, 'rgba(8, 2, 10, 0.96)');
+    g.addColorStop(0.54, 'rgba(127, 29, 29, 0.72)');
+    g.addColorStop(0.82, 'rgba(220, 38, 38, 0.36)');
+    g.addColorStop(1.0, 'rgba(220, 38, 38, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
+
+    // Nested jagged crimson-black devil rings
+    [[240, 6, '#dc2626'], [226, 2.5, '#fca5a5'], [190, 5, '#ef4444'], [178, 2, '#ffffff'], [120, 3.5, '#dc2626']].forEach(([rad, lw, col]) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+    });
+
+    // 5-Pointed Devil Star Pentagram inside the ring
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 5; i++) {
+      const idx = (i * 2) % 5;
+      const a = -Math.PI / 2 + (idx / 5) * Math.PI * 2;
+      const x = cx + Math.cos(a) * 175;
+      const y = cy + Math.sin(a) * 175;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Stylized Black Clover 5-Leaf Clover Emblem in the center (pitch-black petals with blazing crimson outline!)
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + (k / 5) * Math.PI * 2;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      ctx.fillStyle = '#09020b';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-34, -36, -42, -96, 0, -108);
+      ctx.bezierCurveTo(42, -96, 34, -36, 0, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 20 Sharp Anti-Magic Rune Ticks around outer border
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      ctx.save();
+      ctx.translate(cx + Math.cos(a) * 208, cy + Math.sin(a) * 208);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.fillStyle = i % 2 === 0 ? '#fca5a5' : '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-6, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    this._astaFiveLeafTex = tex;
+    return tex;
+  }
+
+  // Helper: Razor-Sharp 3-Layer Pitch-Black + Blazing Crimson + White-Hot Anti-Magic Slash Wave!
+  spawnAntiMagicSlashWave(origin, yaw, fwd, reach, opts = {}) {
+    const slashGeo = this._getSpatialSlashGeometry();
+    const slashTex = this.getSjSlashBladeTexture('#ffffff', '#dc2626');
+    const tiltZ = opts.tiltZ !== undefined ? opts.tiltZ : 0.35;
+    const tiltX = opts.tiltX !== undefined ? opts.tiltX : 0.06;
+    const mirror = opts.mirror ? -1 : 1;
+    const width = opts.width || 4.8;
+    const duration = opts.duration || 0.32;
+
+    const grp = new THREE.Group();
+    grp.position.copy(origin);
+    grp.rotation.set(tiltX, yaw, tiltZ, 'YXZ');
+
+    // Layer 1: Pitch-Black Anti-Magic Void Core
+    const voidMat = new THREE.MeshBasicMaterial({
+      color: 0x050107,
+      transparent: true,
+      opacity: 0.96,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const voidMesh = new THREE.Mesh(slashGeo, voidMat);
+    voidMesh.scale.set(mirror * width * 1.16, 1.0, width * 0.78);
+    voidMesh.position.y = -0.05;
+
+    // Layer 2: Blazing Crimson-Red Anti-Magic Plasma Edge
+    const crimsonMat = new THREE.MeshBasicMaterial({
+      map: slashTex,
+      color: new THREE.Color(0xdc2626).multiplyScalar(1.75),
+      transparent: true,
+      opacity: 0.98,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    const crimsonMesh = new THREE.Mesh(slashGeo, crimsonMat);
+    crimsonMesh.scale.set(mirror * width, 1.0, width * 0.66);
+
+    // Layer 3: White-Hot Razor Inner Cutting Seam
+    const seamMat = new THREE.MeshBasicMaterial({
+      map: slashTex,
+      color: new THREE.Color(0xfff1f2).multiplyScalar(1.9),
+      transparent: true,
+      opacity: 1.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    const seamMesh = new THREE.Mesh(slashGeo, seamMat);
+    seamMesh.scale.set(mirror * width * 0.92, 1.0, width * 0.52);
+    seamMesh.position.set(0, 0.04, 0.28);
+
+    grp.add(voidMesh, crimsonMesh, seamMesh);
+    this.scene.add(grp);
+
+    const startPos = origin.clone();
+    const travel = Math.max(4.5, reach - 1.2);
+    this.effects.push({
+      mesh: grp,
+      life: duration,
+      maxLife: duration,
+      update: (e) => {
+        const p = 1 - e.life / e.maxLife;
+        const ease = 1 - Math.pow(1 - p, 2.2);
+        grp.position.copy(startPos).addScaledVector(fwd, travel * ease);
+        grp.scale.set(0.76 + ease * 0.62, 1.0, 0.85 + ease * 0.45);
+        const fade = p < 0.22 ? 1.0 : Math.pow(1 - (p - 0.22) / 0.78, 1.35);
+        voidMat.opacity = 0.96 * fade;
+        crimsonMat.opacity = 0.98 * fade;
+        seamMat.opacity = fade;
+      }
+    });
+
+    if (this.vfxPool) {
+      this.vfxPool.spawnHitSparks(origin, fwd, '#dc2626', opts.sparks || 10, 1.05);
+    }
+  }
+
+  // Helper: Multi-Layered Spinning Black-Crimson Anti-Magic Tornado (follows fighter if followTarget passed!)
+  spawnAntiMagicTornado(pos, radius = 6.5, height = 13.5, duration = 1.2, isEX = false, followFighter = null) {
+    const grp = new THREE.Group();
+    grp.position.set(pos.x, 0.14, pos.z);
+
+    const blackConeMat = new THREE.MeshBasicMaterial({
+      color: 0x07010a,
+      transparent: true,
+      opacity: 0.86,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const crimsonConeMat = new THREE.MeshBasicMaterial({
+      color: isEX ? 0xef4444 : 0xdc2626,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const innerCone = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.76, radius * 0.24, height, 18, 1, true), blackConeMat);
+    innerCone.position.y = height * 0.5;
+    const outerCone = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.12, radius * 0.36, height * 1.04, 18, 1, true), crimsonConeMat);
+    outerCone.position.y = height * 0.52;
+
+    const ringGrp = new THREE.Group();
+    const ringCount = isEX ? 6 : 4;
+    for (let i = 0; i < ringCount; i++) {
+      const f = i / ringCount;
+      const band = new THREE.Mesh(
+        new THREE.TorusGeometry(radius * (0.36 + f * 0.82), isEX ? 0.20 : 0.14, 6, 24, Math.PI * 1.45),
+        new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0xef4444 : 0x09020b,
+          transparent: true,
+          opacity: 0.92,
+          blending: i % 2 === 0 ? THREE.AdditiveBlending : THREE.NormalBlending,
+          depthWrite: false,
+          toneMapped: false
+        })
+      );
+      band.rotation.x = Math.PI / 2 + (i % 2 === 0 ? 0.22 : -0.22);
+      band.position.y = 1.2 + f * (height * 0.82);
+      ringGrp.add(band);
+    }
+
+    const baseSeal = new THREE.Mesh(
+      new THREE.PlaneGeometry(radius * 2.4, radius * 2.4),
+      new THREE.MeshBasicMaterial({
+        map: this.getAstaFiveLeafSealTexture(),
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      })
+    );
+    baseSeal.rotation.x = -Math.PI / 2;
+    baseSeal.position.y = 0.06;
+
+    grp.add(innerCone, outerCone, ringGrp, baseSeal);
+    this.scene.add(grp);
+
+    let fxTick = 0;
+    this.effects.push({
+      mesh: grp,
+      life: duration,
+      maxLife: duration,
+      update: (e, dt) => {
+        const r = e.life / e.maxLife;
+        const p = 1 - r;
+        if (followFighter && followFighter.hp > 0) {
+          grp.position.set(followFighter.pos.x, 0.14, followFighter.pos.z);
+        }
+        innerCone.rotation.y += dt * 11.0;
+        outerCone.rotation.y -= dt * 14.0;
+        ringGrp.rotation.y += dt * 18.0;
+        baseSeal.rotation.z -= dt * 5.0;
+        const pop = p < 0.12 ? (p / 0.12) : (r < 0.2 ? r / 0.2 : 1.0);
+        grp.scale.set(pop, 0.72 + pop * 0.28, pop);
+        fxTick += dt;
+        if (fxTick >= 0.10 && this.vfxPool) {
+          fxTick = 0;
+          this.vfxPool.spawnDustBurst(grp.position, 5, { spread: radius * 0.55, speed: 10.5, colorHex: 0x450a0a, scale: 1.05, duration: 0.44 });
+          this.vfxPool.spawnRadialSparks(grp.position.clone().add(new THREE.Vector3(0, 2.2, 0)), '#ef4444', 6, 1.15);
+          if (isEX && Math.random() < 0.55) {
+            const ba = Math.random() * Math.PI * 2;
+            this.spawnConquerorLightning(
+              grp.position.clone().add(new THREE.Vector3(0, 1.8, 0)),
+              grp.position.clone().add(new THREE.Vector3(Math.cos(ba) * radius * 1.15, 2.0 + Math.random() * 6.5, Math.sin(ba) * radius * 1.15)),
+              { color: 0xef4444, thickness: 0.22, life: 0.26, segs: 8, jitter: 1.2 }
+            );
+          }
+        }
+      }
+    });
+  }
+
+  // --- FORM 0 & FORM 1 M1: DEMON-SLAYER / BLACK ANTI-MAGIC 4-HIT GREATSWORD SLASH ---
+  doAstaSwordM1(attacker, target, skill, fwd, dmgScale) {
+    attacker.comboStep = ((attacker.comboStep || 0) % 4) + 1;
+    const step = attacker.comboStep;
+    const isFinisher = step === 4;
+    const isBlackAsta = (attacker.formIndex || 0) >= 1;
+
+    attacker.anim = 'attack';
+    attacker.animTimer = isFinisher ? 0.42 : 0.32;
+    attacker.vel.x += fwd.x * (isFinisher ? 11.5 : 6.8);
+    attacker.vel.z += fwd.z * (isFinisher ? 11.5 : 6.8);
+    window.AnimeArena.sound.play(isFinisher ? 'heavy_hit' : 'slash');
+
+    const reach = (skill.range || (isBlackAsta ? 11.4 : 8.6)) + (isFinisher ? 1.8 : 0);
+    const origin = attacker.pos.clone().add(new THREE.Vector3(fwd.x * 1.25, 1.85, fwd.z * 1.25));
+
+    // Sweeping Crimson-Black Anti-Magic Greatsword Ribbon Arc!
+    this.spawnLimbTrail(attacker, {
+      comboStep: step,
+      color: isBlackAsta ? '#ef4444' : '#dc2626',
+      radius: isFinisher ? (isBlackAsta ? 3.8 : 3.2) : (isBlackAsta ? 3.0 : 2.55),
+      tiltZ: step === 1 ? 0.45 : (step === 2 ? -0.45 : (step === 3 ? 0.08 : 0.62)),
+      mirror: step === 2,
+      duration: 0.16,
+      isFinisher
+    });
+
+    // Form 1 (Black Asta) launches a roaring Anti-Magic slash wave on EVERY M1 (+40% reach!); Form 0 fires on Finisher!
+    if (isBlackAsta || isFinisher) {
+      this.spawnAntiMagicSlashWave(origin, attacker.yaw, fwd, reach, {
+        tiltZ: step === 1 ? 0.46 : (step === 2 ? -0.46 : (step === 3 ? 0.06 : 0.62)),
+        mirror: step === 2,
+        width: isFinisher ? 5.6 : 4.4,
+        duration: isFinisher ? 0.34 : 0.26,
+        sparks: isFinisher ? 16 : 10
+      });
+      if (isFinisher) {
+        this.spawnAntiMagicSlashWave(origin, attacker.yaw, fwd, reach, {
+          tiltZ: -0.62, mirror: true, width: 5.4, duration: 0.34, sparks: 8
+        });
+        this.triggerHeavyAttackGroundVFX(attacker, 0xdc2626, isBlackAsta ? 1.3 : 1.05);
+      }
+    }
+
+    if (target && target.hp > 0) {
+      const toT = new THREE.Vector3().subVectors(target.pos, attacker.pos);
+      const horiz = new THREE.Vector3(toT.x, 0, toT.z);
+      const dist = horiz.length();
+      const dot = dist > 0.01 ? horiz.clone().normalize().dot(fwd) : 1;
+      if (dist <= reach + 1.5 && Math.abs(toT.y) <= 6.5 && (dist < 3.0 || dot > 0.18)) {
+        const dmg = (skill.damage || (isBlackAsta ? 76 : 58)) * (isFinisher ? 1.48 : 1.0) * dmgScale;
+        const kb = fwd.clone().multiplyScalar(isFinisher ? 22 : 8.5);
+        kb.y = isFinisher ? 8.2 : 2.2;
+        const hitPt = target.pos.clone().add(new THREE.Vector3(0, 1.85, 0));
+        this.applyDamage(attacker, target, dmg, kb, isFinisher ? 0.44 : 0.18, isFinisher);
+        this.drainAntiMagicEnergy(target, isBlackAsta ? 5 : 3, isFinisher);
+        if (this.vfxPool) {
+          this.vfxPool.spawnHitSparks(hitPt, fwd, '#dc2626', isFinisher ? 20 : 14, isFinisher ? 1.28 : 1.0);
+          this.vfxPool.spawnImpactFlash(hitPt, 0xfff1f2, isFinisher);
+        }
+        attacker.energy = Math.min(attacker.maxEnergy, attacker.energy + 10);
+      }
+    }
+  }
+
+  // --- FORM 0 [1]: BULL THRUST (Blistering Piercing Lunge + Anti-Magic Drill Aura + Guard Break + -8 EN!) ---
+  doAstaBullThrust(attacker, target, fwd, skill, dmgScale) {
+    window.AnimeArena.sound.play('teleport');
+    this.game.showSkillBanner('ASTA: BULL THRUST — HẮC NGƯU XUNG!', '#ef4444');
+    attacker.anim = 'dash';
+    attacker.animTimer = 0.56;
+
+    const startPos = attacker.pos.clone();
+    const dashDist = Math.min(20, (skill.range || 26) * 0.74);
+    const destX = Math.max(-52, Math.min(52, startPos.x + fwd.x * dashDist));
+    const destZ = Math.max(-52, Math.min(52, startPos.z + fwd.z * dashDist));
+    const endPos = new THREE.Vector3(destX, startPos.y, destZ);
+
+    // 3 Black-Crimson Afterimages + Jagged Anti-Magic Trail!
+    for (let k = 0; k < 3; k++) {
+      this.spawnAfterimage({ pos: new THREE.Vector3().lerpVectors(startPos, endPos, k * 0.34), yaw: attacker.yaw }, k === 2 ? 0xef4444 : 0x18050a);
+    }
+    this.spawnConquerorLightning(startPos.clone().add(new THREE.Vector3(0, 1.8, 0)), endPos.clone().add(new THREE.Vector3(0, 1.8, 0)), { color: 0xdc2626, thickness: 0.26, life: 0.42, segs: 10, jitter: 1.2 });
+
+    // Conical Crimson-Black Anti-Magic Drill Aura around Demon-Slayer blade!
+    const drillGrp = new THREE.Group();
+    const outerDrill = new THREE.Mesh(
+      new THREE.ConeGeometry(1.9, 6.2, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
+    );
+    outerDrill.rotation.x = Math.PI / 2;
+    const blackDrill = new THREE.Mesh(
+      new THREE.ConeGeometry(1.2, 5.8, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x07010a, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })
+    );
+    blackDrill.rotation.x = Math.PI / 2;
+    drillGrp.add(blackDrill, outerDrill);
+    drillGrp.position.copy(endPos).add(new THREE.Vector3(fwd.x * 2.0, 1.85, fwd.z * 2.0));
+    drillGrp.rotation.y = attacker.yaw;
+    this.scene.add(drillGrp);
+    this.effects.push({
+      mesh: drillGrp,
+      life: 0.38,
+      maxLife: 0.38,
+      update: (e, dt) => {
+        const r = e.life / e.maxLife;
+        outerDrill.rotation.y += dt * 18;
+        blackDrill.rotation.y -= dt * 14;
+        outerDrill.material.opacity = r * 0.76;
+        blackDrill.material.opacity = r * 0.88;
+        drillGrp.scale.set(0.9 + (1 - r) * 0.5, 0.9 + (1 - r) * 0.5, 1.0);
+      }
+    });
+
+    attacker.pos.x = destX;
+    attacker.pos.z = destZ;
+
+    if (this.vfxPool) {
+      const hitPt = endPos.clone().add(new THREE.Vector3(fwd.x * 2.0, 1.85, fwd.z * 2.0));
+      this.vfxPool.spawnShockwaveRing(hitPt, 0xef4444, 9.5, 0.36, fwd);
+      this.vfxPool.spawnDustBurst(endPos, 12, { spread: 2.0, speed: 11.5, colorHex: 0x450a0a, scale: 1.1, duration: 0.52 });
+      this.vfxPool.spawnHitSparks(hitPt, fwd, '#ef4444', 20, 1.25);
+      this.vfxPool.spawnImpactFlash(hitPt, 0xfff1f2, true);
+    }
+    this.game.addShake(0.75);
+
+    if (target && target.hp > 0) {
+      const seg = new THREE.Line3(startPos, endPos);
+      const closest = new THREE.Vector3();
+      seg.closestPointToPoint(target.pos, true, closest);
+      if (closest.distanceTo(target.pos) < 5.8 || endPos.distanceTo(target.pos) < 8.0) {
+        target.blocking = false;
+        this.applyDamage(attacker, target, skill.damage * dmgScale, fwd.clone().multiplyScalar(25).setY(10.5), 0.72, true);
+        this.drainAntiMagicEnergy(target, 8, true);
+      }
+    }
+  }
+
+  // --- FORM 0 [2] (3x) & FORM 1 [2] (5x Homing): BLACK SLASH / BLACK SLASH BARRAGE! ---
+  doAstaBlackSlash(attacker, target, fwd, skill, dmgScale) {
+    const isBlackAsta = (attacker.formIndex || 0) >= 1;
+    const count = skill.count || (isBlackAsta ? 5 : 3);
+    this.game.showSkillBanner(isBlackAsta ? 'BLACK SLASH BARRAGE — LIÊN HẮC TRẢM!' : 'ASTA: BLACK SLASH — HẮC TRẢM!', '#dc2626');
+    attacker.anim = 'attack';
+    attacker.animTimer = 0.62;
+
+    const slashGeo = this._getSpatialSlashGeometry();
+    const slashTex = this.getSjSlashBladeTexture('#ffffff', '#dc2626');
+
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        if (!this.game || !this.game.inMatch || attacker.hp <= 0) return;
+        window.AnimeArena.sound.play('slash');
+        const liveFwd = new THREE.Vector3(Math.sin(attacker.yaw), 0, Math.cos(attacker.yaw)).normalize();
+        const spread = (i - (count - 1) / 2) * (isBlackAsta ? 0.14 : 0.18);
+        let dir = new THREE.Vector3(Math.sin(attacker.yaw + spread), 0, Math.cos(attacker.yaw + spread)).normalize();
+        const origin = attacker.pos.clone().addScaledVector(liveFwd, 2.0).add(new THREE.Vector3(0, 1.9 + (i % 2) * 0.35, 0));
+        if (isBlackAsta && target && target.hp > 0) {
+          dir = new THREE.Vector3().subVectors(target.pos.clone().add(new THREE.Vector3(0, 1.75, 0)), origin).normalize();
+        }
+
+        const scale = isBlackAsta ? 3.5 : 2.85;
+        const projGrp = new THREE.Group();
+        const tiltHolder = new THREE.Group();
+        tiltHolder.rotation.z = (i % 2 === 0 ? 0.42 : -0.42);
+        const voidArc = new THREE.Mesh(
+          slashGeo,
+          new THREE.MeshBasicMaterial({ color: 0x050107, transparent: true, opacity: 0.96, depthWrite: false, side: THREE.DoubleSide })
+        );
+        voidArc.scale.set(scale * 1.15, 1.0, scale * 0.78);
+        const redArc = new THREE.Mesh(
+          slashGeo,
+          new THREE.MeshBasicMaterial({
+            map: slashTex,
+            color: new THREE.Color(0xdc2626).multiplyScalar(1.8),
+            transparent: true,
+            opacity: 0.98,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            toneMapped: false
+          })
+        );
+        redArc.scale.set(scale, 1.0, scale * 0.66);
+        const coreArc = new THREE.Mesh(
+          slashGeo,
+          new THREE.MeshBasicMaterial({
+            map: slashTex,
+            color: new THREE.Color(0xfff1f2).multiplyScalar(1.9),
+            transparent: true,
+            opacity: 1.0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            toneMapped: false
+          })
+        );
+        coreArc.scale.set(scale * 0.9, 1.0, scale * 0.54);
+        coreArc.position.z = 0.24;
+        tiltHolder.add(voidArc, redArc, coreArc);
+        projGrp.add(tiltHolder);
+        projGrp.position.copy(origin);
+        projGrp.lookAt(origin.clone().add(dir));
+        this.scene.add(projGrp);
+
+        this.spawnLimbTrail(attacker, { color: '#dc2626', radius: 2.8, tiltZ: i % 2 === 0 ? 0.42 : -0.42, mirror: i % 2 === 1, duration: 0.14 });
+        this.projectiles.push({
+          mesh: projGrp,
+          owner: attacker,
+          target,
+          vel: dir.multiplyScalar(isBlackAsta ? 56 : 48),
+          homing: isBlackAsta ? 2.8 : 0.9,
+          radius: scale * 0.85,
+          damage: (skill.damage / (isBlackAsta ? 3.2 : 2.1)) * dmgScale,
+          color: '#dc2626',
+          life: 1.5,
+          kbForce: 11,
+          sjTrail: '#dc2626',
+          sjDaggerImpact: true,
+          astaDrainEn: 6
+        });
+      }, i * 88);
+    }
+  }
+
+  // --- FORM 0 [3]: ANTI-MAGIC COUNTER (Causality Break — 1.4s Barrier + Counter Blast + -12 EN!) ---
+  doAstaCounter(attacker, target, skill, dmgScale) {
+    window.AnimeArena.sound.play('arise');
+    this.game.showSkillBanner('ASTA: ANTI-MAGIC COUNTER — PHẢN MA PHÁP!', '#dc2626');
+    this.game.spawnDamagePopup(attacker.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), '⚔️ PHẢN MA PHÁP!', '#ef4444');
+    attacker.anim = 'skill';
+    attacker.animTimer = 1.4;
+    attacker.astaCounterTimer = 1.4;
+    attacker.invulnerable = Math.max(attacker.invulnerable || 0, 0.6);
+    attacker.astaCounterSkill = skill;
+    attacker.astaCounterDmgScale = dmgScale;
+
+    // Crimson-Black 5-Leaf Anti-Magic Barrier Dome + Rotating Ground Seal!
+    const barrierGrp = new THREE.Group();
+    const domeMat = new THREE.MeshBasicMaterial({
+      color: 0xdc2626,
+      transparent: true,
+      opacity: 0.36,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.6, 20, 14), domeMat);
+    dome.position.y = 1.85;
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0x09020b,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.72
+    });
+    const wireDome = new THREE.Mesh(new THREE.IcosahedronGeometry(2.72, 1), wireMat);
+    wireDome.position.y = 1.85;
+    const sealMat = new THREE.MeshBasicMaterial({
+      map: this.getAstaFiveLeafSealTexture(),
+      transparent: true,
+      opacity: 0.96,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    const seal = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), sealMat);
+    seal.rotation.x = -Math.PI / 2;
+    seal.position.y = 0.14;
+    barrierGrp.add(dome, wireDome, seal);
+    this.scene.add(barrierGrp);
+
+    this.effects.push({
+      mesh: barrierGrp,
+      life: 1.4,
+      maxLife: 1.4,
+      update: (e, dt) => {
+        barrierGrp.position.set(attacker.pos.x, attacker.pos.y, attacker.pos.z);
+        seal.rotation.z += dt * 3.6;
+        wireDome.rotation.y -= dt * 3.2;
+        if ((attacker.astaCounterTimer || 0) <= 0) e.life = 0;
+      }
+    });
+
+    // Immediate point-blank Anti-Magic pulse if enemy is already right on top of Asta (or dummy auto-proc)!
+    if (target && target.hp > 0 && attacker.pos.distanceTo(target.pos) <= 9.5) {
+      this.triggerAstaCounterExplosion(attacker, target, skill, dmgScale);
+      attacker.astaCounterTimer = 0;
+    } else if (target && target.isDummy) {
+      setTimeout(() => {
+        if ((attacker.astaCounterTimer || 0) > 0 && attacker.hp > 0) {
+          attacker.astaCounterTimer = 0;
+          this.triggerAstaCounterExplosion(attacker, target, skill, dmgScale);
+        }
+      }, 550);
+    }
+  }
+
+  // Helper: Executes Asta's Anti-Magic Counter Explosion (on counter proc or point-blank release)
+  triggerAstaCounterExplosion(asta, enemy, skill, dmgScale) {
+    window.AnimeArena.sound.play('explosion');
+    this.game.spawnDamagePopup(asta.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), '⚔️ ANTI-MAGIC COUNTER!!', '#ef4444');
+    const center = (enemy && enemy.hp > 0 && asta.pos.distanceTo(enemy.pos) <= 22)
+      ? enemy.pos.clone()
+      : asta.pos.clone();
+    if (enemy && enemy.hp > 0 && asta.pos.distanceTo(enemy.pos) > 5.5 && asta.pos.distanceTo(enemy.pos) <= 22) {
+      const toE = new THREE.Vector3().subVectors(enemy.pos, asta.pos).setY(0).normalize();
+      asta.pos.copy(enemy.pos).addScaledVector(toE, -3.2);
+      asta.yaw = Math.atan2(toE.x, toE.z);
+    }
+
+    const blastPt = center.clone().add(new THREE.Vector3(0, 1.85, 0));
+    this.spawnExplosionDome(blastPt, '#dc2626', 8.5);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      this.spawnConquerorLightning(
+        blastPt,
+        blastPt.clone().add(new THREE.Vector3(Math.cos(a) * 9.5, (i % 3 - 1) * 2.5, Math.sin(a) * 9.5)),
+        { color: 0xef4444, thickness: 0.25, life: 0.42 }
+      );
+    }
+    if (this.vfxPool) {
+      this.vfxPool.spawnShockwaveRing(new THREE.Vector3(center.x, 0.2, center.z), 0xdc2626, 14.5, 0.48);
+      this.vfxPool.spawnRadialSparks(blastPt, '#ef4444', 24, 1.35);
+      this.vfxPool.spawnImpactFlash(blastPt, 0xfff1f2, true);
+    }
+    this.game.addShake(0.88);
+
+    if (enemy && enemy.hp > 0 && asta.pos.distanceTo(enemy.pos) <= (skill.range || 16) + 2) {
+      enemy.blocking = false;
+      const out = new THREE.Vector3().subVectors(enemy.pos, asta.pos).setY(0);
+      if (out.lengthSq() < 0.01) out.set(Math.sin(asta.yaw), 0, Math.cos(asta.yaw));
+      else out.normalize();
+      this.applyDamage(asta, enemy, (skill.damage || 155) * dmgScale, out.multiplyScalar(26).setY(9.5), 0.92, true);
+      this.drainAntiMagicEnergy(enemy, 12, true);
+    }
+  }
+
+  // --- FORM 0 [4] & FORM 1 [3]: BLACK HURRICANE / BLACK HURRICANE EX! ---
+  doAstaBlackHurricane(attacker, target, fwd, skill, dmgScale) {
+    const isEX = (attacker.formIndex || 0) >= 1;
+    window.AnimeArena.sound.play('rasengan');
+    this.game.showSkillBanner(isEX ? 'BLACK HURRICANE EX — BÃO PHẢN MA PHÁP!!' : 'ASTA: BLACK HURRICANE — HẮC TOÀN PHONG!', '#dc2626');
+    attacker.anim = 'skill';
+    attacker.animTimer = 1.25;
+    attacker.invulnerable = Math.max(attacker.invulnerable || 0, 0.5);
+
+    const radius = isEX ? 9.5 : 7.0;
+    this.spawnAntiMagicTornado(attacker.pos.clone(), radius, isEX ? 18.0 : 13.0, 1.25, isEX, attacker);
+    this.game.addShake(isEX ? 0.85 : 0.58);
+
+    // 4 Rapid Multi-Hit Spinning Anti-Magic Slashes pulling nearby enemies inward (-10 EN total)!
+    for (let i = 0; i < 4; i++) {
+      setTimeout(() => {
+        if (!this.game || !this.game.inMatch || attacker.hp <= 0) return;
+        window.AnimeArena.sound.play('slash');
+        attacker.pos.addScaledVector(fwd, 2.2);
+        attacker.pos.x = Math.max(-52, Math.min(52, attacker.pos.x));
+        attacker.pos.z = Math.max(-52, Math.min(52, attacker.pos.z));
+        this.spawnLimbTrail(attacker, {
+          color: '#dc2626',
+          radius: isEX ? 4.4 : 3.4,
+          tiltZ: i % 2 === 0 ? 0.18 : -0.18,
+          mirror: i % 2 === 1,
+          duration: 0.16,
+          isFinisher: i === 3
+        });
+
+        if (target && target.hp > 0) {
+          const dist = attacker.pos.distanceTo(target.pos);
+          if (dist <= (skill.range || 22) && dist > 2.4 && i < 3) {
+            const pull = new THREE.Vector3().subVectors(attacker.pos, target.pos).setY(0).normalize();
+            target.pos.addScaledVector(pull, isEX ? 4.8 : 3.5);
+          }
+          if (attacker.pos.distanceTo(target.pos) <= radius + 3.2) {
+            const isLast = i === 3;
+            if (isLast) target.blocking = false;
+            const kb = isLast
+              ? new THREE.Vector3().subVectors(target.pos, attacker.pos).setY(0).normalize().multiplyScalar(24).setY(10)
+              : new THREE.Vector3(0, 2.8, 0);
+            this.applyDamage(attacker, target, (skill.damage / 4) * dmgScale, kb, isLast ? 0.65 : 0.25, isLast);
+            this.drainAntiMagicEnergy(target, isLast ? 4 : 2, isLast);
+          }
+        }
+      }, 120 + i * 240);
+    }
+  }
+
+  // --- FORM 0 [5 Ult]: DEMON-DESTROYER: FATE RELEASE! (Plunge -> Anti-Magic Domain Dome + 5-Leaf Seal + 10 Pillars + -25 EN!) ---
+  doAstaFateRelease(attacker, target, skill, dmgScale) {
+    window.AnimeArena.sound.play('excalibur');
+    this.game.showSkillBanner('DEMON-DESTROYER: FATE RELEASE — ĐOẠN MỆNH!!', '#dc2626');
+    attacker.anim = 'ultimate';
+    attacker.animTimer = 1.25;
+    attacker.invulnerable = Math.max(attacker.invulnerable || 0, 0.75);
+
+    const center = attacker.pos.clone();
+    const radius = skill.range || 30;
+
+    const fateGrp = new THREE.Group();
+    fateGrp.position.set(center.x, 0.14, center.z);
+
+    // Giant 5-Leaf Grimoire Ground Seal!
+    const sealMat = new THREE.MeshBasicMaterial({
+      map: this.getAstaFiveLeafSealTexture(),
+      transparent: true,
+      opacity: 0.96,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    const sealDisc = new THREE.Mesh(new THREE.PlaneGeometry(radius * 1.65, radius * 1.65), sealMat);
+    sealDisc.rotation.x = -Math.PI / 2;
+
+    // Massive Expanding Crimson-Black Anti-Magic Domain Dome!
+    const domeOuterMat = new THREE.MeshBasicMaterial({
+      color: 0xdc2626,
+      transparent: true,
+      opacity: 0.56,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const domeVoidMat = new THREE.MeshBasicMaterial({
+      color: 0x07010a,
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const domeOuter = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), domeOuterMat);
+    const domeVoid = new THREE.Mesh(new THREE.SphereGeometry(0.88, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), domeVoidMat);
+
+    // 10 Radial Black-Crimson Lightning Pillars around the perimeter!
+    const pillarRing = new THREE.Group();
+    const pRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+    const pBlkMat = new THREE.MeshBasicMaterial({ color: 0x07010a, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false });
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const pr = radius * 0.52;
+      const px = Math.cos(a) * pr, pz = Math.sin(a) * pr;
+      const pR = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.25, 28, 10, 1, true), pRedMat);
+      pR.position.set(px, 14, pz);
+      const pB = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.62, 28, 8, 1, true), pBlkMat);
+      pB.position.set(px, 14, pz);
+      pillarRing.add(pR, pB);
+    }
+
+    fateGrp.add(sealDisc, domeVoid, domeOuter, pillarRing);
+    this.scene.add(fateGrp);
+    this.effects.push({
+      mesh: fateGrp,
+      life: 1.35,
+      maxLife: 1.35,
+      update: (e, dt) => {
+        const r = e.life / e.maxLife;
+        const p = 1 - r;
+        const sc = 2.5 + (1 - Math.pow(1 - Math.min(1, p / 0.35), 2.2)) * (radius * 0.75);
+        domeOuter.scale.setScalar(sc);
+        domeVoid.scale.setScalar(sc);
+        sealDisc.rotation.z += dt * 2.2;
+        pillarRing.rotation.y -= dt * 0.8;
+        const fade = p > 0.65 ? Math.max(0, (1 - p) / 0.35) : 1.0;
+        sealMat.opacity = 0.96 * fade;
+        domeOuterMat.opacity = 0.56 * r;
+        domeVoidMat.opacity = 0.72 * r;
+        pRedMat.opacity = 0.76 * fade;
+        pBlkMat.opacity = 0.88 * fade;
+      }
+    });
+
+    this.spawnCrater(center, 11.0, 0xdc2626);
+    if (this.vfxPool) {
+      const gPt = new THREE.Vector3(center.x, 0.22, center.z);
+      this.vfxPool.spawnShockwaveRing(gPt, 0xdc2626, radius * 1.15, 0.72);
+      this.vfxPool.spawnShockwaveRing(gPt.clone().add(new THREE.Vector3(0, 0.08, 0)), 0xef4444, radius * 0.8, 0.54);
+      this.vfxPool.spawnDustBurst(gPt, 20, { spread: 4.5, speed: 18, colorHex: 0x450a0a, scale: 1.45, duration: 0.85 });
+      this.vfxPool.spawnRadialSparks(center.clone().add(new THREE.Vector3(0, 2.2, 0)), '#ef4444', 28, 1.45);
+      this.vfxPool.spawnImpactFlash(center.clone().add(new THREE.Vector3(0, 2.2, 0)), 0xfff1f2, true);
+    }
+    this.game.addShake(1.22);
+
+    if (target && target.hp > 0 && center.distanceTo(target.pos) <= radius) {
+      target.blocking = false;
+      const out = new THREE.Vector3().subVectors(target.pos, center).setY(0);
+      if (out.lengthSq() < 0.01) out.set(Math.sin(attacker.yaw), 0, Math.cos(attacker.yaw));
+      else out.normalize();
+      this.applyDamage(attacker, target, skill.damage * dmgScale, out.multiplyScalar(28).setY(12), 0.95, true);
+      this.drainAntiMagicEnergy(target, 25, true);
+    }
+  }
+
+  // --- FORM 1 [1]: BLACK METEORITE (Homing Anti-Magic Comet Rocket Dash up to 34u + Violent Detonation + -12 EN!) ---
+  doAstaBlackMeteorite(attacker, target, fwd, skill, dmgScale) {
+    window.AnimeArena.sound.play('teleport');
+    this.game.showSkillBanner('BLACK ASTA: BLACK METEORITE — HẮC THIÊN THẠCH!!', '#dc2626');
+    attacker.anim = 'dash';
+    attacker.animTimer = 0.65;
+    attacker.invulnerable = Math.max(attacker.invulnerable || 0, 0.42);
+
+    const startPos = attacker.pos.clone();
+    let endPos;
+    if (target && target.hp > 0 && startPos.distanceTo(target.pos) <= (skill.range || 38)) {
+      const toT = new THREE.Vector3().subVectors(target.pos, startPos).setY(0);
+      const dist = Math.min(34, toT.length() + 2.5);
+      const dir = toT.lengthSq() > 0.01 ? toT.normalize() : fwd.clone();
+      attacker.yaw = Math.atan2(dir.x, dir.z);
+      endPos = startPos.clone().addScaledVector(dir, dist);
+    } else {
+      endPos = startPos.clone().addScaledVector(fwd, 30);
+    }
+    endPos.x = Math.max(-52, Math.min(52, endPos.x));
+    endPos.z = Math.max(-52, Math.min(52, endPos.z));
+    const dashDir = new THREE.Vector3().subVectors(endPos, startPos).setY(0);
+    if (dashDir.lengthSq() > 0.01) dashDir.normalize(); else dashDir.copy(fwd);
+
+    // 5 Pitch-Black / Crimson Comet Afterimages + Twin Lightning Bolts!
+    for (let k = 0; k < 5; k++) {
+      this.spawnAfterimage({ pos: new THREE.Vector3().lerpVectors(startPos, endPos, k * 0.22), yaw: attacker.yaw }, k % 2 === 0 ? 0x09020b : 0xef4444);
+    }
+    this.spawnConquerorLightning(startPos.clone().add(new THREE.Vector3(0, 2.2, 0)), endPos.clone().add(new THREE.Vector3(0, 2.2, 0)), { color: 0xef4444, thickness: 0.34, life: 0.52, segs: 14, jitter: 1.6 });
+    this.spawnConquerorLightning(startPos.clone().add(new THREE.Vector3(0, 1.4, 0)), endPos.clone().add(new THREE.Vector3(0, 2.8, 0)), { color: 0xdc2626, thickness: 0.24, life: 0.46, segs: 14, jitter: 1.4 });
+
+    // Blazing Black-Crimson Comet Aura Cone streaking across!
+    const cometGrp = new THREE.Group();
+    const cometOuter = new THREE.Mesh(
+      new THREE.ConeGeometry(2.6, 8.2, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
+    );
+    cometOuter.rotation.x = Math.PI / 2;
+    const cometCore = new THREE.Mesh(
+      new THREE.ConeGeometry(1.5, 7.6, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x050107, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false })
+    );
+    cometCore.rotation.x = Math.PI / 2;
+    cometGrp.add(cometCore, cometOuter);
+    this.scene.add(cometGrp);
+
+    let impacted = false;
+    this.effects.push({
+      mesh: cometGrp,
+      life: 0.34,
+      maxLife: 0.34,
+      update: (e, dt) => {
+        const p = 1 - e.life / e.maxLife;
+        attacker.pos.lerpVectors(startPos, endPos, Math.min(1, p * 1.45));
+        cometGrp.position.copy(attacker.pos).add(new THREE.Vector3(0, 2.0, 0));
+        cometGrp.rotation.y = attacker.yaw;
+        cometOuter.rotation.y += dt * 16;
+        if (!impacted && p >= 0.62) {
+          impacted = true;
+          window.AnimeArena.sound.play('explosion');
+          const detPt = attacker.pos.clone();
+          this.spawnExplosionDome(detPt.clone().add(new THREE.Vector3(0, 1.8, 0)), '#dc2626', 8.8);
+          this.spawnAntiMagicSlashWave(detPt.clone().add(new THREE.Vector3(0, 2.0, 0)), attacker.yaw, dashDir, 10.5, { tiltZ: 0.55, width: 5.4, sparks: 18 });
+          if (this.vfxPool) {
+            this.vfxPool.spawnShockwaveRing(new THREE.Vector3(detPt.x, 0.2, detPt.z), 0xef4444, 14.5, 0.45);
+            this.vfxPool.spawnDustBurst(detPt, 14, { spread: 2.5, speed: 13, colorHex: 0x450a0a, scale: 1.2, duration: 0.58 });
+          }
+          this.game.addShake(0.95);
+          if (target && target.hp > 0) {
+            const seg = new THREE.Line3(startPos, endPos);
+            const closest = new THREE.Vector3();
+            seg.closestPointToPoint(target.pos, true, closest);
+            if (closest.distanceTo(target.pos) < 6.8 || detPt.distanceTo(target.pos) < 9.5) {
+              target.blocking = false;
+              this.applyDamage(attacker, target, skill.damage * dmgScale, dashDir.clone().multiplyScalar(28).setY(10), 0.78, true);
+              this.drainAntiMagicEnergy(target, 12, true);
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // --- FORM 1 [4]: BLACK DIVIDER! (2.5x Colossal Sword + 9u Energy Blade Slam + Blazing Floor Fissure + -15 EN!) ---
+  doAstaBlackDivider(attacker, target, fwd, skill, dmgScale) {
+    window.AnimeArena.sound.play('arise');
+    this.game.showSkillBanner('BLACK DIVIDER — HẮC PHÂN KÍCH!!', '#b91c1c');
+    attacker.anim = 'ultimate';
+    attacker.animTimer = 1.15;
+    attacker.astaDividerTimer = 1.15; // Enlarges real Demon-Slayer Sword to 2.5x in models.js!
+
+    const reach = skill.range || 34;
+
+    // Towering 9-Unit Pitch-Black & Blazing Crimson Energy Greatsword Manifestation swinging vertically downward!
+    const bladePivot = new THREE.Group();
+    bladePivot.position.set(attacker.pos.x, attacker.pos.y + 2.2, attacker.pos.z);
+    bladePivot.rotation.y = attacker.yaw;
+
+    const bladeVoid = new THREE.Mesh(
+      new THREE.BoxGeometry(1.15, 9.6, 0.26),
+      new THREE.MeshBasicMaterial({ color: 0x050107, transparent: true, opacity: 0.96 })
+    );
+    bladeVoid.position.y = 5.2;
+    const bladeEdge = new THREE.Mesh(
+      new THREE.BoxGeometry(1.65, 10.2, 0.16),
+      new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    );
+    bladeEdge.position.y = 5.3;
+    const bladeTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.95, 2.4, 4),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    );
+    bladeTip.position.y = 11.4;
+    bladePivot.add(bladeEdge, bladeVoid, bladeTip);
+    bladePivot.rotation.x = -0.55;
+    this.scene.add(bladePivot);
+
+    let slammed = false;
+    this.effects.push({
+      mesh: bladePivot,
+      life: 0.95,
+      maxLife: 0.95,
+      update: (e) => {
+        const p = 1 - e.life / e.maxLife;
+        bladePivot.position.set(attacker.pos.x, attacker.pos.y + 2.2, attacker.pos.z);
+        bladePivot.rotation.y = attacker.yaw;
+        if (p < 0.34) {
+          // Raise colossal Black Divider high overhead!
+          bladePivot.rotation.x = -0.55 - (p / 0.34) * 0.45;
+          bladePivot.scale.setScalar(0.55 + (p / 0.34) * 0.75);
+        } else if (p < 0.54) {
+          // Lightning-fast vertical cleave slamming straight into the floor!
+          const t = (p - 0.34) / 0.20;
+          bladePivot.rotation.x = -1.0 + t * 2.58;
+          bladePivot.scale.setScalar(1.3);
+        } else {
+          bladePivot.rotation.x = 1.58;
+          const fade = Math.max(0, 1 - (p - 0.54) / 0.46);
+          bladeVoid.material.opacity = 0.96 * fade;
+          bladeEdge.material.opacity = 0.88 * fade;
+          bladeTip.material.opacity = 0.94 * fade;
+        }
+
+        if (!slammed && p >= 0.50) {
+          slammed = true;
+          window.AnimeArena.sound.play('explosion');
+          const liveFwd = new THREE.Vector3(Math.sin(attacker.yaw), 0, Math.cos(attacker.yaw)).normalize();
+
+          // Blazing Crimson-Black Ground Splitting Fissure extending full 34u!
+          const fisGrp = new THREE.Group();
+          fisGrp.position.set(attacker.pos.x, 0.14, attacker.pos.z);
+          fisGrp.rotation.y = attacker.yaw;
+          const fisGlow = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.4, reach),
+            new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
+          );
+          fisGlow.rotation.x = -Math.PI / 2;
+          fisGlow.position.z = reach * 0.5;
+          const fisCore = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.15, reach),
+            new THREE.MeshBasicMaterial({ color: 0x050107, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false })
+          );
+          fisCore.rotation.x = -Math.PI / 2;
+          fisCore.position.set(0, 0.03, reach * 0.5);
+          fisGrp.add(fisGlow, fisCore);
+          this.scene.add(fisGrp);
+          this.effects.push({
+            mesh: fisGrp,
+            life: 1.25,
+            maxLife: 1.25,
+            update: (fe) => {
+              const fr = fe.life / fe.maxLife;
+              fisGlow.material.opacity = fr * 0.92;
+              fisCore.material.opacity = fr * 0.96;
+            }
+          });
+
+          // Vertical Anti-Magic Slash Wave tearing down the fissure!
+          this.spawnAntiMagicSlashWave(attacker.pos.clone().add(new THREE.Vector3(liveFwd.x * 2, 2.8, liveFwd.z * 2)), attacker.yaw, liveFwd, reach, {
+            tiltZ: Math.PI / 2, width: 6.8, duration: 0.42, sparks: 22
+          });
+
+          for (let d = 6; d <= Math.min(30, reach); d += 8) {
+            const pPt = attacker.pos.clone().addScaledVector(liveFwd, d);
+            this.spawnCrater(pPt, 6.2, 0xdc2626);
+            this.spawnRockDebris(pPt, 8, 17);
+            if (this.vfxPool) {
+              this.vfxPool.spawnShockwaveRing(new THREE.Vector3(pPt.x, 0.2, pPt.z), 0xdc2626, 12.5, 0.45);
+              this.vfxPool.spawnDustBurst(pPt, 8, { spread: 2.4, speed: 12, colorHex: 0x450a0a, scale: 1.2, duration: 0.6 });
+            }
+          }
+          this.game.addShake(1.25);
+
+          if (target && target.hp > 0) {
+            const toT = new THREE.Vector3().subVectors(target.pos, attacker.pos);
+            const proj = toT.dot(liveFwd);
+            if (proj > -2 && proj <= reach + 3) {
+              const perp = toT.clone().addScaledVector(liveFwd, -proj);
+              perp.y *= 0.5;
+              if (perp.length() <= 6.2) {
+                target.blocking = false; // Absolute Guard Break!
+                this.applyDamage(attacker, target, skill.damage * dmgScale, liveFwd.clone().multiplyScalar(28).setY(13), 0.95, true);
+                this.drainAntiMagicEnergy(target, 15, true);
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // --- FORM 1 [5 Ult]: INFINITE SLASH EQUINOX!! (Colossal Crossed Reality-Cleaving Anti-Magic Wave across 56u + -30 EN!) ---
+  doAstaInfiniteSlash(attacker, target, fwd, skill, dmgScale) {
+    window.AnimeArena.sound.play('excalibur');
+    this.game.showSkillBanner('INFINITE SLASH EQUINOX — VÔ CỰC PHẢN MA TRẢM!!', '#ef4444');
+    attacker.anim = 'ultimate';
+    attacker.animTimer = 1.45;
+    attacker.astaDividerTimer = 1.35;
+    attacker.invulnerable = Math.max(attacker.invulnerable || 0, 1.1);
+
+    const range = skill.range || 56;
+    const origin = attacker.pos.clone().add(new THREE.Vector3(0, 2.6, 0));
+
+    // Blinding Devil Union Charge Seal & Sky-Lightning Pillars!
+    const chargeSeal = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 18),
+      new THREE.MeshBasicMaterial({
+        map: this.getAstaFiveLeafSealTexture(),
+        transparent: true,
+        opacity: 0.96,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      })
+    );
+    chargeSeal.rotation.x = -Math.PI / 2;
+    chargeSeal.position.set(attacker.pos.x, 0.16, attacker.pos.z);
+    this.scene.add(chargeSeal);
+    this.effects.push({
+      mesh: chargeSeal,
+      life: 1.45,
+      maxLife: 1.45,
+      update: (e, dt) => {
+        const r = e.life / e.maxLife;
+        chargeSeal.rotation.z += dt * 3.8;
+        chargeSeal.material.opacity = r * 0.96;
+      }
+    });
+    this.spawnSkyLightning(attacker.pos.clone(), 0xef4444);
+
+    setTimeout(() => {
+      if (!this.game || !this.game.inMatch || attacker.hp <= 0) return;
+      window.AnimeArena.sound.play('explosion');
+      const liveFwd = new THREE.Vector3(Math.sin(attacker.yaw), 0, Math.cos(attacker.yaw)).normalize();
+      const slashOrigin = attacker.pos.clone().add(new THREE.Vector3(liveFwd.x * 2.5, 2.8, liveFwd.z * 2.5));
+
+      // Colossal Vertical + Horizontal Crossed Reality-Cleaving Crimson-Black Anti-Magic Crescent Waves!
+      this.spawnAntiMagicSlashWave(slashOrigin, attacker.yaw, liveFwd, range, { tiltZ: 0.04, width: 12.5, duration: 0.72, sparks: 24 });
+      this.spawnAntiMagicSlashWave(slashOrigin, attacker.yaw, liveFwd, range, { tiltZ: Math.PI / 2, width: 11.5, duration: 0.72, sparks: 20 });
+      this.spawnAntiMagicSlashWave(slashOrigin, attacker.yaw, liveFwd, range * 0.92, { tiltZ: 0.78, mirror: true, width: 10.2, duration: 0.65, sparks: 14 });
+      this.spawnAntiMagicSlashWave(slashOrigin, attacker.yaw, liveFwd, range * 0.92, { tiltZ: -0.78, mirror: false, width: 10.2, duration: 0.65, sparks: 14 });
+
+      // Twin Glowing Obsidian-Crimson Floor Fissures stretching across the entire arena!
+      const fisGrp = new THREE.Group();
+      fisGrp.position.set(attacker.pos.x, 0.15, attacker.pos.z);
+      fisGrp.rotation.y = attacker.yaw;
+      [-2.2, 2.2].forEach((lat) => {
+        const fOuter = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.6, range),
+          new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
+        );
+        fOuter.rotation.x = -Math.PI / 2;
+        fOuter.position.set(lat, 0, range * 0.5);
+        const fCore = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.95, range),
+          new THREE.MeshBasicMaterial({ color: 0x050107, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false })
+        );
+        fCore.rotation.x = -Math.PI / 2;
+        fCore.position.set(lat, 0.03, range * 0.5);
+        fisGrp.add(fOuter, fCore);
+      });
+      this.scene.add(fisGrp);
+      this.effects.push({
+        mesh: fisGrp,
+        life: 1.5,
+        maxLife: 1.5,
+        update: (fe) => {
+          const fr = fe.life / fe.maxLife;
+          fisGrp.children.forEach((ch) => { if (ch.material) ch.material.opacity = fr * 0.94; });
+        }
+      });
+
+      // Triple Shockwave Rings + Lightning Sky-Pillars down the path!
+      if (this.vfxPool) {
+        const gPt = new THREE.Vector3(attacker.pos.x, 0.22, attacker.pos.z);
+        this.vfxPool.spawnShockwaveRing(gPt, 0xdc2626, 28.0, 0.80);
+        this.vfxPool.spawnShockwaveRing(gPt.clone().add(new THREE.Vector3(0, 0.1, 0)), 0xef4444, 20.0, 0.62);
+        this.vfxPool.spawnShockwaveRing(gPt.clone().add(new THREE.Vector3(0, 0.18, 0)), 0xfff1f2, 13.0, 0.45);
+        this.vfxPool.spawnDustBurst(gPt, 20, { spread: 5.5, speed: 20, colorHex: 0x450a0a, scale: 1.5, duration: 0.88 });
+      }
+      for (let d = 10; d <= Math.min(48, range); d += 12) {
+        const pPt = attacker.pos.clone().addScaledVector(liveFwd, d);
+        this.spawnCrater(pPt, 8.2, 0xef4444);
+        this.spawnSkyLightning(pPt, 0xef4444);
+      }
+      this.game.addShake(1.48);
+
+      if (target && target.hp > 0) {
+        const toT = new THREE.Vector3().subVectors(target.pos, attacker.pos);
+        const proj = toT.dot(liveFwd);
+        if (proj > -3 && proj <= range + 4) {
+          const perp = toT.clone().addScaledVector(liveFwd, -proj);
+          perp.y *= 0.45;
+          if (perp.length() <= 10.5) {
+            target.blocking = false;
+            this.applyDamage(attacker, target, skill.damage * dmgScale, liveFwd.clone().multiplyScalar(36).setY(15), 1.25, true);
+            this.drainAntiMagicEnergy(target, 30, true);
+          }
+        }
+      }
+    }, 320);
+  }
+
   // --- SABER: STRIKE AIR WIND WAVE ---
   spawnWindWave(attacker, target, fwd, skill, dmgScale) {
     const grp = new THREE.Group();
@@ -9903,6 +11108,13 @@ class CombatEngine {
       return;
     }
 
+    // ASTA ANTI-MAGIC COUNTER CHECK (CAUSALITY BREAK)!
+    if ((target.astaCounterTimer || 0) > 0 && attacker && attacker !== target) {
+      target.astaCounterTimer = 0;
+      this.triggerAstaCounterExplosion(target, attacker, target.astaCounterSkill || { damage: 155, range: 16 }, target.astaCounterDmgScale || 1.0);
+      return;
+    }
+
     // Gilgamesh 10-Second Complete Immortality check!
     if ((target.gilgameshImmortalTimer || 0) > 0) {
       this.game.spawnDamagePopup(target.pos, '👑 BẤT TỬ!', '#fde047');
@@ -10135,6 +11347,9 @@ class CombatEngine {
           const kb = p.vel.clone().setY(0).normalize().multiplyScalar(p.kbForce || 10);
           kb.y = p.giantExplosion ? 10 : 4;
           this.applyDamage(p.owner, p.target, p.damage, kb, p.giantExplosion ? 0.8 : 0.25, !!p.giantExplosion);
+          if (p.astaDrainEn) {
+            this.drainAntiMagicEnergy(p.target, p.astaDrainEn, true);
+          }
         }
       }
 

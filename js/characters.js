@@ -1,6 +1,6 @@
 // ============================================================
 // ANIME MULTIVERSE CLASH 3D — Canon Character Forms & Iconic Skill Sets
-// 3-Hero Roster: Sung Jin-Woo (Solo Leveling) • Gilgamesh (Fate / ABA) • Kaido (One Piece / ABA)
+// 4-Hero Roster: Sung Jin-Woo • Gilgamesh • Kaido • Asta (Black Clover / ABA)
 // ============================================================
 window.AnimeArena = window.AnimeArena || {};
 
@@ -237,6 +237,73 @@ window.AnimeArena.CHARACTERS = {
           { slot: 4, key: '4', id: 'flame_clouds_crash', name: 'Dragon Meteor Coil', shortName: 'Thiên Long', desc: 'Cưỡi Diễm Vân lao xuống như thiên thạch Thanh Long tạo vụ nổ chấn động cực đại!', cooldown: 7.0, energyCost: 22, damage: 260, range: 38, type: 'kaido_flame_clouds_crash', color: '#fb923c', icon: 'dragon' },
           { slot: 5, key: 'M1', id: 'basic_attack', name: 'Long Trảo & Cuồng Vĩ', shortName: 'Long Trảo', desc: 'Cào vuốt Thanh Long & quất đuôi rồng khổng lồ càn quét tầm xa 4 đòn liên hoàn!', cooldown: 0.42, energyCost: 0, damage: 92, range: 14.5, type: 'kaido_dragon_bite_m1', color: '#38bdf8', icon: 'dragon' },
           { slot: 6, key: '5', id: 'flame_bagua', name: 'KAEN DAIKO — FLAME DRAGON!!', shortName: 'HỎA LONG', desc: 'Hóa Hỏa Long Đại Cự khổng lồ bao phủ biển lửa dung nham thiêu rụi toàn bộ chiến trường!', cooldown: 15.0, energyCost: 45, damage: 410, range: 56, type: 'kaido_flame_bagua', color: '#ea580c', icon: 'ultimate' }
+        ]
+      }
+    ]
+  },
+
+  // ==========================================================
+  // 4. ASTA — BLACK CLOVER / ANIME BATTLE ARENA (ABA — 2 FORMS!)
+  //    Form 0: Base Asta (Demon-Slayer Greatsword + Anti-Magic Energy Drain!)
+  //    Form 1: Black Asta — Devil Berserk (Devil Wing, Horns, Black Meteorite, Black Divider, Infinite Slash Equinox!)
+  // ==========================================================
+  asta: {
+    id: 'asta',
+    name: 'Asta',
+    title: 'Kỵ Sĩ Hắc Bộc Ngưu — Phản Ma Pháp (Anti-Magic)',
+    series: 'Black Clover',
+    seriesTag: 'BLACK CLOVER / ABA',
+    themeColor: '#dc2626',
+    accentColor: '#111827',
+    glowColor: '#ef4444',
+    stats: {
+      maxHp: 1180,
+      maxEnergy: 100,
+      speed: 15.6,
+      jumpForce: 16.4,
+      baseDamage: 44,
+      defense: 0.13
+    },
+    description: 'Asta của Hắc Bộc Ngưu với Nội Tại Phản Ma Pháp (đánh trúng trừ thẳng Năng Lượng đối thủ!) và 2 hình thái chuẩn ABA: Base Asta (Đại Kiếm Demon-Slayer) → Black Asta / Berserk (Cánh Quỷ, Sừng Quỷ, Black Meteorite, Black Divider, Infinite Slash Equinox)!',
+    onlineModelHints: {
+      githubRepo: null,
+      keywords: ['asta', 'black_clover', 'black_asta'],
+      sketchfabSearch: 'https://sketchfab.com/search?q=asta+black+clover&type=models&features=downloadable'
+    },
+    forms: [
+      {
+        level: 0,
+        id: 'base_asta',
+        name: 'Asta — Hắc Bộc Ngưu',
+        badge: 'ANTI-MAGIC',
+        powerMult: 1.0,
+        speedMult: 1.0,
+        auraColor: '#dc2626',
+        transformCost: 50,
+        skills: [
+          { slot: 1, key: '1', id: 'bull_thrust', name: 'Bull Thrust', shortName: 'Hắc Ngưu Xung', desc: 'Lao xuyên tốc độ cao bằng đại kiếm Demon-Slayer phá giáp và hất tung địch (-8 EN địch).', cooldown: 4.8, energyCost: 14, damage: 145, range: 26, type: 'asta_bull_thrust', color: '#ef4444', icon: 'teleport' },
+          { slot: 2, key: '2', id: 'black_slash', name: 'Black Slash', shortName: 'Hắc Trảm', desc: 'Vung kiếm Demon-Dweller phóng 3 lưỡi trảm Phản Ma Pháp đỏ-đen xuyên không (-6 EN địch).', cooldown: 4.5, energyCost: 14, damage: 135, count: 3, range: 46, type: 'asta_black_slash', color: '#dc2626', icon: 'slash' },
+          { slot: 3, key: '3', id: 'causality_counter', name: 'Anti-Magic Counter', shortName: 'Phản Ma Pháp', desc: 'Thế thủ Phản Ma Pháp 1.4s: chặn đòn, hóa giải chiêu và nổ xung kích đỏ-đen đẩy lùi (-12 EN địch).', cooldown: 7.0, energyCost: 16, damage: 155, range: 16, type: 'asta_counter', color: '#991b1b', icon: 'shield' },
+          { slot: 4, key: '4', id: 'black_hurricane', name: 'Black Hurricane', shortName: 'Hắc Toàn Phong', desc: 'Xoay cuồng phong Phản Ma Pháp hút đối thủ vào tâm bão và chém liên hoàn (-10 EN địch).', cooldown: 7.2, energyCost: 20, damage: 185, range: 22, type: 'asta_black_hurricane', color: '#b91c1c', icon: 'wind' },
+          { slot: 5, key: 'M1', id: 'basic_attack', name: 'Demon-Slayer Slash', shortName: 'Đại Kiếm', desc: 'Chém liên hoàn 4 đòn bằng đại kiếm Demon-Slayer phủ Phản Ma Pháp (-3 EN địch/đòn)!', cooldown: 0.34, energyCost: 0, damage: 58, range: 8.6, type: 'asta_sword_m1', color: '#dc2626', icon: 'sword' },
+          { slot: 6, key: '5', id: 'fate_release', name: 'DEMON-DESTROYER: FATE RELEASE!', shortName: 'ĐOẠN MỆNH', desc: 'Cắm kiếm Demon-Destroyer xuống đất kích nổ Lãnh Địa Phản Ma Pháp hút cạn 25 EN đối thủ!', cooldown: 13.5, energyCost: 40, damage: 275, range: 30, type: 'asta_fate_release', color: '#dc2626', icon: 'ultimate' }
+        ]
+      },
+      {
+        level: 1,
+        id: 'black_asta',
+        name: 'Black Asta — Devil Berserk',
+        badge: 'BLACK ASTA',
+        powerMult: 1.42,
+        speedMult: 1.28,
+        auraColor: '#ef4444',
+        skills: [
+          { slot: 1, key: '1', id: 'black_meteorite', name: 'Black Meteorite', shortName: 'Hắc Thiên Thạch', desc: 'Bung cánh quỷ lao như thiên thạch Phản Ma Pháp truy đuổi và chém nổ tung đối thủ (-12 EN địch)!', cooldown: 5.0, energyCost: 16, damage: 205, range: 38, type: 'asta_black_meteorite', color: '#dc2626', icon: 'teleport' },
+          { slot: 2, key: '2', id: 'black_slash_barrage', name: 'Black Slash Barrage', shortName: 'Liên Hắc Trảm', desc: 'Phóng liên hoàn 5 lưỡi trảm Phản Ma Pháp khổng lồ truy đuổi cắt nát đối thủ!', cooldown: 5.2, energyCost: 18, damage: 195, count: 5, range: 52, type: 'asta_black_slash', color: '#ef4444', icon: 'slash' },
+          { slot: 3, key: '3', id: 'black_hurricane_ex', name: 'BLACK HURRICANE EX!', shortName: 'Bão Phản Ma', desc: 'Cơn lốc Phản Ma Pháp khổng lồ kèm sét đỏ-đen hút chặt đối thủ và chém xé liên hoàn!', cooldown: 7.5, energyCost: 22, damage: 235, range: 28, type: 'asta_black_hurricane', color: '#dc2626', icon: 'wind' },
+          { slot: 4, key: '4', id: 'black_divider', name: 'BLACK DIVIDER!', shortName: 'Hắc Phân Kích', desc: 'Phóng đại đại kiếm Demon-Slayer khổng lồ bổ dọc xẻ toạc mặt đất phá giáp tuyệt đối!', cooldown: 7.8, energyCost: 24, damage: 265, range: 34, type: 'asta_black_divider', color: '#b91c1c', icon: 'sword' },
+          { slot: 5, key: 'M1', id: 'basic_attack', name: 'Black Anti-Magic Slash', shortName: 'Hắc Kiếm', desc: 'Vung đại kiếm Black Asta phóng sóng chém đỏ-đen tầm xa (+40% tầm, -5 EN địch/đòn)!', cooldown: 0.32, energyCost: 0, damage: 76, range: 11.4, type: 'asta_sword_m1', color: '#ef4444', icon: 'sword' },
+          { slot: 6, key: '5', id: 'infinite_slash_equinox', name: 'INFINITE SLASH EQUINOX!!', shortName: 'VÔ CỰC TRẢM', desc: 'Nhát chém Phản Ma Pháp tối thượng của Ác Quỷ xé toạc không gian toàn đấu trường!', cooldown: 14.5, energyCost: 44, damage: 375, range: 56, type: 'asta_infinite_slash', color: '#ef4444', icon: 'ultimate' }
         ]
       }
     ]
