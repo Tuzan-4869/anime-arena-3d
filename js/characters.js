@@ -307,6 +307,71 @@ window.AnimeArena.CHARACTERS = {
         ]
       }
     ]
+  },
+
+  // ==========================================================
+  // 5. LEVI ACKERMAN — ATTACK ON TITAN (2 FORMS: Đội Trưởng Trinh Sát -> Huyết Thống Ackerman!)
+  // ==========================================================
+  levi: {
+    id: 'levi',
+    name: 'Levi Ackerman',
+    title: 'Nhân Loại Mạnh Nhất — Đội Trưởng Trinh Sát Đoàn',
+    series: 'Attack on Titan',
+    seriesTag: 'AOT / SCOUT',
+    themeColor: '#3f6246',
+    accentColor: '#38bdf8',
+    glowColor: '#e2e8f0',
+    stats: {
+      maxHp: 1120,
+      maxEnergy: 100,
+      speed: 16.8,
+      jumpForce: 17.6,
+      baseDamage: 40,
+      defense: 0.14
+    },
+    description: 'Chiến binh mạnh nhất nhân loại Levi Ackerman chuẩn tỉ lệ anime & gương mặt 1:1.Trang bị Áo Choàng Đôi Cánh Tự Do, Bộ Cơ Động ODM, Song Kiếm Thép Siêu Cứng cầm ngược & 2 hình thái: Đội Trưởng Trinh Sát → Huyết Thống Ackerman (tốc độ siêu thanh, Beyblade Xoáy Trảm & Mưa Lôi Thương)!',
+    onlineModelHints: {
+      githubRepo: null,
+      keywords: ['levi', 'ackerman', 'aot', 'attack_on_titan'],
+      sketchfabSearch: 'https://sketchfab.com/search?q=levi+ackerman&type=models&features=downloadable'
+    },
+    forms: [
+      {
+        level: 0,
+        id: 'scout_captain',
+        name: 'Levi — Đội Trưởng Trinh Sát',
+        badge: 'CAPTAIN LEVI',
+        powerMult: 1.0,
+        speedMult: 1.0,
+        auraColor: '#94a3b8',
+        transformCost: 50,
+        skills: [
+          { slot: 1, key: '1', id: 'odm_grapple', name: 'ODM Grapple Strike', shortName: 'Móc Cáp ODM', desc: 'Bắn 2 dây móc thép ODM lao vút tới mục tiêu với luồng hơi trắng và chém chữ X chí mạng!', cooldown: 4.4, energyCost: 14, damage: 145, range: 36, type: 'levi_grapple', color: '#e2e8f0', icon: 'teleport' },
+          { slot: 2, key: '2', id: 'beyblade_spin', name: 'Crimson Beyblade Spin', shortName: 'Xoáy Kiếm', desc: 'Xoay vòng tốc độ cao như lưỡi cưa bạc cắt xé liên hoàn 5 nhát quanh thân!', cooldown: 5.2, energyCost: 16, damage: 165, count: 5, range: 16, type: 'levi_beyblade', color: '#38bdf8', icon: 'wind' },
+          { slot: 3, key: '3', id: 'nape_dash', name: 'Nape Execution Dash', shortName: 'Trảm Gáy', desc: 'Tốc biến ra sau lưng đối thủ tung song kiếm chém xéo phá giáp (Guard Break)!', cooldown: 6.2, energyCost: 18, damage: 175, range: 28, type: 'levi_nape_dash', color: '#f87171', icon: 'slash' },
+          { slot: 4, key: '4', id: 'thunder_spear', name: 'Thunder Spear Volley', shortName: 'Lôi Thương', desc: 'Phóng 2 ngọn Lôi Thương (Thunder Spear) ghim thẳng vào mục tiêu phát nổ rực lửa!', cooldown: 7.0, energyCost: 22, damage: 195, count: 2, range: 46, type: 'levi_thunder_spear', color: '#f97316', icon: 'beam' },
+          { slot: 5, key: 'M1', id: 'basic_attack', name: 'Song Kiếm ODM (M1)', shortName: 'Song Kiếm', desc: 'Chém liên hoàn 4 đòn tốc độ cao bằng song kiếm thép siêu cứng cầm ngược!', cooldown: 0.26, energyCost: 0, damage: 46, range: 8.4, type: 'levi_blade_m1', color: '#e2e8f0', icon: 'dagger' },
+          { slot: 6, key: '5', id: 'humanity_strongest', name: 'CHIẾN THẦN TRINH SÁT!', shortName: 'ĐỘC TÔN', desc: 'Bắn dây móc bao vây toàn diện, lướt chém 8 góc liên tiếp rồi giáng đòn kết liễu rực sáng!', cooldown: 13.5, energyCost: 40, damage: 285, range: 40, type: 'levi_humanity_strongest', color: '#38bdf8', icon: 'ultimate' }
+        ]
+      },
+      {
+        level: 1,
+        id: 'ackerman_awakened',
+        name: 'Levi — Huyết Thống Ackerman',
+        badge: 'ACKERMAN',
+        powerMult: 1.35,
+        speedMult: 1.25,
+        auraColor: '#38bdf8',
+        skills: [
+          { slot: 1, key: '1', id: 'lightning_grapple', name: 'Lightning Grapple Blitz', shortName: 'Chớp Cáp ODM', desc: 'Tăng áp bình khí cực đại, bắn cáp lôi kích xuyên phá kèm nhát chém chữ X siêu thanh!', cooldown: 4.2, energyCost: 16, damage: 205, range: 46, type: 'levi_grapple', color: '#38bdf8', icon: 'teleport' },
+          { slot: 2, key: '2', id: 'tempest_sawblade', name: 'Tempest Sawblade EX', shortName: 'Cuồng Xoáy EX', desc: 'Cơn lốc lưỡi cưa bạc-lam khổng lồ cuốn xoáy và chém xé liên hoàn 7 nhát phá giáp!', cooldown: 5.0, energyCost: 18, damage: 230, count: 7, range: 22, type: 'levi_beyblade', color: '#60a5fa', icon: 'wind' },
+          { slot: 3, key: '3', id: 'ackerman_zero_step', name: 'Ackerman Zero-Step', shortName: 'Vô Ảnh Trảm', desc: 'Dịch chuyển tức thời ra sau gáy đối thủ tung song trảm thập tự cực đại!', cooldown: 5.6, energyCost: 20, damage: 245, range: 36, type: 'levi_nape_dash', color: '#ef4444', icon: 'slash' },
+          { slot: 4, key: '4', id: 'apocalypse_spears', name: 'Apocalypse Thunder Spears', shortName: 'Bão Lôi Thương', desc: 'Oanh tạc liên hoàn 4 ngọn Lôi Thương bùng nổ dây chuyền toàn chiến trường!', cooldown: 6.8, energyCost: 24, damage: 265, count: 4, range: 52, type: 'levi_thunder_spear', color: '#fb923c', icon: 'beam' },
+          { slot: 5, key: 'M1', id: 'basic_attack', name: 'Ackerman Reverse-Grip', shortName: 'Phong Kiếm', desc: 'Vung song kiếm siêu tốc phóng lưỡi gió bạc-xanh (+35% tầm đánh)!', cooldown: 0.23, energyCost: 0, damage: 60, range: 11.4, type: 'levi_blade_m1', color: '#38bdf8', icon: 'dagger' },
+          { slot: 6, key: '5', id: 'kennys_nightmare', name: 'ACKERMAN — VÔ SONG TRẢM!', shortName: 'VÔ SONG TRẢM', desc: 'Bão ODM tối thượng với cột hơi trắng-lam, 10 đường cắt thập tự giữa không trung & cú bổ kết liễu!', cooldown: 14.0, energyCost: 44, damage: 380, range: 50, type: 'levi_ultimate_eclipse', color: '#38bdf8', icon: 'ultimate' }
+        ]
+      }
+    ]
   }
 };
 

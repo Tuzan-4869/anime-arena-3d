@@ -35,7 +35,7 @@ class NetworkManager {
   }
 
   generateRandomCode() {
-    const words = ['SUNG', 'ARISE', 'GILG', 'FATE', 'SOLO', 'EA99', 'MONA', 'BABL', 'KAID', 'DRAG', 'ASTA', 'CLOV'];
+    const words = ['SUNG', 'ARISE', 'GILG', 'FATE', 'SOLO', 'EA99', 'MONA', 'BABL', 'KAID', 'DRAG', 'ASTA', 'CLOV', 'LEVI', 'AOT9'];
     const prefix = words[Math.floor(Math.random() * words.length)];
     const num = Math.floor(10 + Math.random() * 89);
     return `${prefix}${num}`;

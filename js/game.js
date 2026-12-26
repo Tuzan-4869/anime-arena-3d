@@ -640,6 +640,16 @@ class AnimeArenaGame {
           coolRim.color.setHex(0xf87171);
           coolRim.intensity = 1.28;
           warmRim.intensity = 0.78;
+        } else if (charId === 'levi') {
+          // Balanced 1:1 close-up anime bust framing showing full hair crown, face & olive cloak collar!
+          visual.root.rotation.set(0, -0.04, 0);
+          cam.position.set(0.01, 2.34, 1.38);
+          cam.lookAt(0, 2.31, 0);
+          hemi.intensity = 0.80;
+          keyLight.intensity = 0.86;
+          coolRim.color.setHex(0xe2e8f0);
+          coolRim.intensity = 0.48;
+          warmRim.intensity = 0.36;
         } else if (charId === 'dummy') {
           visual.root.rotation.set(0, -0.18, 0);
           cam.position.set(0, 2.22, 3.05);
@@ -687,6 +697,10 @@ class AnimeArenaGame {
           grad.addColorStop(0.0, '#dc2626');
           grad.addColorStop(0.45, '#290a14');
           grad.addColorStop(1.0, '#07060a');
+        } else if (charId === 'levi') {
+          grad.addColorStop(0.0, '#4c7554');
+          grad.addColorStop(0.48, '#1b2b20');
+          grad.addColorStop(1.0, '#070b09');
         } else {
           grad.addColorStop(0.0, accent);
           grad.addColorStop(0.42, '#16213c');
@@ -830,6 +844,9 @@ class AnimeArenaGame {
     if (charId === 'asta') {
       const refs = ex && ex.astaObjRefs;
       return !!(refs && refs.f1Head && refs.f1Torso && refs.sword);
+    }
+    if (charId === 'levi') {
+      return !!(mf && mf.leviFaceImagesReady && ex && ex.faceDecalMesh);
     }
     return true;
   }
@@ -1582,6 +1599,9 @@ class AnimeArenaGame {
     }
     if (f.astaDividerTimer > 0) {
       f.astaDividerTimer = Math.max(0, f.astaDividerTimer - dt);
+    }
+    if (f.leviSpinTimer > 0) {
+      f.leviSpinTimer = Math.max(0, f.leviSpinTimer - dt);
     }
     f.hitComboReset = Math.max(0, f.hitComboReset - dt);
     if (f.hitComboReset <= 0) f.hitCombo = 0;
@@ -2596,6 +2616,7 @@ class AnimeArenaGame {
       this.enqueuePortraitRefresh('gilgamesh');
       this.enqueuePortraitRefresh('kaido');
       this.enqueuePortraitRefresh('asta');
+      this.enqueuePortraitRefresh('levi');
     };
     if (window.AnimeArena.modelFactory && typeof window.AnimeArena.modelFactory.whenAssetsReady === 'function') {
       window.AnimeArena.modelFactory.whenAssetsReady().then(() => {

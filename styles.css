@@ -779,7 +779,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 10px;
   overflow-x: auto;
   padding: 4px 8px 4px 6px;
   scrollbar-width: thin;
@@ -788,9 +788,9 @@ html, body {
 /* Individual Slanted Sparking! ZERO Character Portrait Card (.sz-char-card) */
 .sz-char-card {
   position: relative;
-  flex: 1 1 112px;
-  min-width: 104px;
-  max-width: 190px;
+  flex: 1 1 96px;
+  min-width: 92px;
+  max-width: 176px;
   height: 84px;
   border-radius: 8px;
   border: 2px solid rgba(148, 163, 184, 0.35);

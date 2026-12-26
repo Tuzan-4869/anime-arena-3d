@@ -36,6 +36,12 @@ class CharacterModelFactory {
     this.sjFaceLoadPromise = null;
     this.sjFaceImagesReady = false;
     this.liveJinWooVisuals = new Set();
+    this.leviFaceImages = {};
+    this.leviFaceLoadPromise = null;
+    this.leviFaceImagesReady = false;
+    this.leviWingsTex = null;
+    this.leviTexCache = null;
+    this.liveLeviVisuals = new Set();
     this.toonGradient = this.createToonGradient();
     this.inkOutlineMat = new THREE.MeshBasicMaterial({ color: 0x09090b, side: THREE.BackSide });
     this.hitFlashMat = new THREE.MeshStandardMaterial({
@@ -1974,6 +1980,7 @@ class CharacterModelFactory {
     if (charId === 'jinwoo') return this.createJinWooFaceOverlay(formKey, state);
     if (charId === 'kaido') return this.createKaidoFaceOverlay(parseInt(formKey, 10) || 0, state);
     if (charId === 'asta') return this.createAstaFaceOverlay(parseInt(formKey, 10) || 0, state);
+    if (charId === 'levi') return this.createLeviFaceOverlay(parseInt(formKey, 10) || 0, state);
     if (charId === 'naruto') return this.createNarutoFaceOverlay(parseInt(formKey, 10) || 0, state);
     return this.createSaberFaceOverlay(parseInt(formKey, 10) >= 1, state);
   }
@@ -1999,15 +2006,18 @@ class CharacterModelFactory {
 
     const mat = faceMesh.material;
     mat.map = entry.map;
-    if (entry.emissiveMap && entry.emissiveIntensity > 0) {
-      mat.emissive.setHex(0xffffff);
-      mat.emissiveMap = entry.emissiveMap;
-      mat.emissiveIntensity = entry.emissiveIntensity;
-    } else {
-      mat.emissive.setHex(0x000000);
-      mat.emissiveMap = this.emptyEmissiveTex;
-      mat.emissiveIntensity = 0;
+    if (mat.emissive) {
+      if (entry.emissiveMap && entry.emissiveIntensity > 0) {
+        mat.emissive.setHex(0xffffff);
+        mat.emissiveMap = entry.emissiveMap;
+        mat.emissiveIntensity = entry.emissiveIntensity;
+      } else {
+        mat.emissive.setHex(0x000000);
+        mat.emissiveMap = this.emptyEmissiveTex;
+        mat.emissiveIntensity = 0;
+      }
     }
+    mat.needsUpdate = true;
   }
 
   setHitFlash(visual, active) {
@@ -4147,7 +4157,7 @@ class CharacterModelFactory {
 
     // STANDARDIZED FLUSH ROBLOX R6 PROPORTIONS FOR ALL 6 FIGHTERS
     // Torso: 2:2:1 (1.04 x 1.06 x 0.52) | Limbs: 1:2:1 (0.52 x 1.06 x 0.52) | Head: R6 domed cylinder (r=0.36, h=0.60)
-    rigRoot.scale.setScalar(charId === 'gilgamesh' ? 0.93 : 0.92);
+    rigRoot.scale.setScalar(charId === 'gilgamesh' ? 0.93 : (charId === 'levi' ? 0.84 : 0.92));
 
     if (charId === 'goku') {
       this.dressGokuR6ASTD(torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, extra);
@@ -4161,6 +4171,8 @@ class CharacterModelFactory {
       this.dressKaidoR6(torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, extra, root, rigRoot);
     } else if (charId === 'asta') {
       this.dressAstaR6(torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, extra, root);
+    } else if (charId === 'levi') {
+      this.dressLeviAnime(torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, extra, root, rigRoot);
     } else if (charId === 'naruto') {
       this.dressNarutoR6(torso, headGroup, leftArm, rightArm, leftLeg, rightLeg, extra);
     } else {
@@ -10844,6 +10856,933 @@ class CharacterModelFactory {
     this.pendingAssetPromises.push(f1LoadPromise, f2LoadPromise);
   }
 
+  // =========================================================================
+  // 5D. LEVI ACKERMAN — ATTACK ON TITAN (TRUE ANIME PROPORTIONS + 1:1 FACE)
+  // =========================================================================
+  loadLeviAssets() {
+    if (this.leviFaceLoadPromise) return this.leviFaceLoadPromise;
+    const baseDir = 'assets/textures/levi/';
+    const loadImg = (url) => new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+
+    this.leviFaceLoadPromise = Promise.all([
+      loadImg(baseDir + 'face_idle.png'),
+      loadImg(baseDir + 'face_attack.png'),
+      loadImg(baseDir + 'face_hurt.png'),
+      loadImg(baseDir + 'wings_emblem.png')
+    ]).then(([idle, atk, hurt, wings]) => {
+      if (idle) this.leviFaceImages.idle = idle;
+      if (atk) this.leviFaceImages.attack = atk;
+      if (hurt) this.leviFaceImages.hurt = hurt;
+      if (idle || atk || hurt) this.leviFaceImagesReady = true;
+
+      if (wings) {
+        const wTex = new THREE.Texture(wings);
+        this.setSRGB(wTex);
+        wTex.minFilter = THREE.LinearMipmapLinearFilter;
+        wTex.magFilter = THREE.LinearFilter;
+        wTex.anisotropy = 8;
+        wTex.needsUpdate = true;
+        this.leviWingsTex = wTex;
+      }
+
+      // Clear procedural fallback face entries so crisp PNG decals bind immediately
+      Object.keys(this.faceCache).forEach((k) => {
+        if (k.startsWith('levi_')) delete this.faceCache[k];
+      });
+
+      this.liveLeviVisuals.forEach((ex) => {
+        if (ex.leviWingsMesh && this.leviWingsTex) {
+          ex.leviWingsMesh.material.map = this.leviWingsTex;
+          ex.leviWingsMesh.material.needsUpdate = true;
+          ex.leviWingsMesh.visible = true;
+        }
+        if (ex.faceDecalMesh && ex.faceDecalMesh.material && this.leviFaceImages.idle) {
+          const entry = this.createLeviFaceOverlay(ex.leviFormIndex || 0, 'idle');
+          ex.faceDecalMesh.material.map = entry.map;
+          ex.faceDecalMesh.material.needsUpdate = true;
+        }
+      });
+
+      window.dispatchEvent(new CustomEvent('anime-assets-ready', { detail: { charId: 'levi' } }));
+      return true;
+    });
+    this.pendingAssetPromises.push(this.leviFaceLoadPromise);
+    return this.leviFaceLoadPromise;
+  }
+
+  createLeviFaceOverlay(formIndex = 0, state = 'idle') {
+    const key = (state === 'attack') ? 'attack' : ((state === 'hurt') ? 'hurt' : 'idle');
+    const img = this.leviFaceImages && (this.leviFaceImages[key] || this.leviFaceImages.idle);
+    if (img && img.complete && img.naturalWidth > 0) {
+      const tex = new THREE.Texture(img);
+      this.setSRGB(tex);
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = 8;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.needsUpdate = true;
+      return { map: tex, emissiveMap: null, emissiveIntensity: 0 };
+    }
+
+    // Crisp transparent instant fallback (matching exact 1:1 coordinate layout while PNG decodes)
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 512, 512);
+    ctx.strokeStyle = '#18181b';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Narrow deadpan steel-grey eyes
+    const drawEye = (cx, dir) => {
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(cx - 56, 224);
+      ctx.quadraticCurveTo(cx, 212, cx + 56, 226);
+      ctx.quadraticCurveTo(cx, 246, cx - 56, 224);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#7c8d9e';
+      ctx.beginPath();
+      ctx.arc(cx, 226, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.arc(cx, 226, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx - 4, 222, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(cx - 60, 220);
+      ctx.quadraticCurveTo(cx, 206, cx + 60, 222);
+      ctx.stroke();
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 52, 236);
+      ctx.quadraticCurveTo(cx, 246, cx + 52, 236);
+      ctx.stroke();
+      // Sharp furrowed brow
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.moveTo(cx - dir * 68, 198);
+      ctx.lineTo(cx + dir * 56, 206);
+      ctx.lineTo(cx + dir * 56, 213);
+      ctx.lineTo(cx - dir * 68, 202);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawEye(172, 1);
+    drawEye(340, -1);
+    // Subtle nose & stoic frown mouth
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(246, 332);
+    ctx.quadraticCurveTo(256, 338, 266, 332);
+    ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(218, 382);
+    ctx.quadraticCurveTo(256, 376, 294, 382);
+    ctx.stroke();
+
+    const tex = new THREE.CanvasTexture(c);
+    this.setSRGB(tex);
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return { map: tex, emissiveMap: null, emissiveIntensity: 0 };
+  }
+
+  getLeviTextures() {
+    if (this.leviTexCache) return this.leviTexCache;
+
+    // 1. Tactical Anti-Personnel Uniform Torso Texture (matte charcoal, silver center zipper, brown chest straps)
+    const tc = document.createElement('canvas');
+    tc.width = 512; tc.height = 512;
+    const t = tc.getContext('2d');
+    t.fillStyle = '#1f2126';
+    t.fillRect(0, 0, 512, 512);
+    // Subtle diagonal fabric seam shadows
+    t.strokeStyle = 'rgba(255,255,255,0.06)';
+    t.lineWidth = 2;
+    for (let i = 0; i < 512; i += 16) {
+      t.beginPath(); t.moveTo(i, 0); t.lineTo(i, 512); t.stroke();
+    }
+    // Side tactical rib panels (slightly darker)
+    t.fillStyle = '#16181c';
+    t.fillRect(0, 120, 74, 340);
+    t.fillRect(438, 120, 74, 340);
+    // White-silver vertical center zipper seam on front (u ~ 0.5 -> x=256)
+    t.fillStyle = '#cbd5e1';
+    t.fillRect(253, 0, 6, 512);
+    t.fillStyle = '#0f1115';
+    t.fillRect(255, 0, 2, 512);
+    // Chest brown leather harness strap & silver center buckle
+    t.fillStyle = '#4c382c';
+    t.fillRect(100, 140, 312, 32);
+    t.strokeStyle = '#241913';
+    t.lineWidth = 4;
+    t.strokeRect(100, 140, 312, 32);
+    t.fillStyle = '#b4bac2';
+    t.fillRect(232, 134, 48, 44);
+    t.fillStyle = '#1f2126';
+    t.fillRect(241, 143, 30, 26);
+    // Angled shoulder-to-waist brown harness straps
+    t.strokeStyle = '#4c382c';
+    t.lineWidth = 24;
+    t.beginPath();
+    t.moveTo(118, 0); t.lineTo(186, 512);
+    t.moveTo(394, 0); t.lineTo(326, 512);
+    t.stroke();
+    const torsoTex = new THREE.CanvasTexture(tc);
+    this.setSRGB(torsoTex);
+    torsoTex.anisotropy = 8;
+
+    // 2. Tactical Pants & Boots Texture (charcoal legs, crisp silver/white X-straps on thigh & shin, black boots)
+    const lc = document.createElement('canvas');
+    lc.width = 512; lc.height = 512;
+    const l = lc.getContext('2d');
+    l.fillStyle = '#1d1f24';
+    l.fillRect(0, 0, 512, 340);
+    l.fillStyle = '#141518';
+    l.fillRect(0, 340, 512, 172); // matte black shin boots
+    // Crisp horizontal upper-thigh silver-grey buckle straps
+    const drawStrap = (y, h) => {
+      l.fillStyle = '#b3b8c0';
+      l.fillRect(0, y, 512, h);
+      l.fillStyle = '#6f757e';
+      l.fillRect(0, y + h - 4, 512, 4);
+    };
+    drawStrap(44, 18);
+    drawStrap(86, 18);
+    // Iconic X-harness thigh straps (front centered at x=256)
+    l.strokeStyle = '#cfd4dc';
+    l.lineWidth = 14;
+    l.beginPath();
+    l.moveTo(150, 108); l.lineTo(362, 238);
+    l.moveTo(362, 108); l.lineTo(150, 238);
+    l.stroke();
+    // Subtle dark leather trim line under X
+    l.strokeStyle = '#33363e';
+    l.lineWidth = 3;
+    l.beginPath();
+    l.moveTo(150, 108); l.lineTo(362, 238);
+    l.moveTo(362, 108); l.lineTo(150, 238);
+    l.stroke();
+    // Shin boot X-straps (front)
+    l.strokeStyle = '#c4cad2';
+    l.lineWidth = 12;
+    l.beginPath();
+    l.moveTo(158, 300); l.lineTo(354, 466);
+    l.moveTo(354, 300); l.lineTo(158, 466);
+    l.stroke();
+    // Boot ankle metallic band
+    drawStrap(466, 16);
+    const legTex = new THREE.CanvasTexture(lc);
+    this.setSRGB(legTex);
+    legTex.anisotropy = 8;
+
+    // 3. ODM Ribbed Scabbard Texture (gunmetal taupe + 6 dark parallel blade slots)
+    const sc = document.createElement('canvas');
+    sc.width = 256; sc.height = 512;
+    const s = sc.getContext('2d');
+    s.fillStyle = '#9b9589';
+    s.fillRect(0, 0, 256, 512);
+    // Darker recessed top collar & bottom cap
+    s.fillStyle = '#6c685f';
+    s.fillRect(0, 0, 256, 44);
+    s.fillRect(0, 468, 256, 44);
+    // 6 parallel blade slot channels
+    for (let k = 0; k < 6; k++) {
+      const rx = 20 + k * 38;
+      s.fillStyle = '#383632';
+      s.fillRect(rx, 48, 12, 412);
+      s.fillStyle = '#b9b3a8';
+      s.fillRect(rx + 12, 48, 18, 412);
+    }
+    // Cross rivet bands
+    s.fillStyle = '#79746b';
+    s.fillRect(0, 152, 256, 18);
+    s.fillRect(0, 344, 256, 18);
+    const scabbardTex = new THREE.CanvasTexture(sc);
+    this.setSRGB(scabbardTex);
+    scabbardTex.anisotropy = 8;
+
+    this.leviTexCache = { torsoTex, legTex, scabbardTex };
+    return this.leviTexCache;
+  }
+
+  // Sculpted smooth anime head contour matching front & side insets of model_Levi.webp
+  evalLeviHeadContour(y) {
+    // [y, halfWidth, frontZ, backZ]
+    const table = [
+      [0.04, 0.030, 0.132, 0.040],
+      [0.08, 0.092, 0.156, -0.005],
+      [0.14, 0.146, 0.172, -0.072],
+      [0.21, 0.176, 0.178, -0.142],
+      [0.28, 0.184, 0.175, -0.186],
+      [0.36, 0.180, 0.162, -0.200],
+      [0.44, 0.144, 0.128, -0.168],
+      [0.50, 0.045, 0.045, -0.055]
+    ];
+    if (y <= table[0][0]) return table[0].slice(1);
+    if (y >= table[table.length - 1][0]) return table[table.length - 1].slice(1);
+    for (let i = 0; i < table.length - 1; i++) {
+      const a = table[i], b = table[i + 1];
+      if (y >= a[0] && y <= b[0]) {
+        const t = (y - a[0]) / (b[0] - a[0]);
+        return [
+          a[1] + (b[1] - a[1]) * t,
+          a[2] + (b[2] - a[2]) * t,
+          a[3] + (b[3] - a[3]) * t
+        ];
+      }
+    }
+    return table[3].slice(1);
+  }
+
+  buildLeviHeadMesh(headSkinMat) {
+    const ySegs = 20, rSegs = 32;
+    const positions = [], uvs = [], indices = [];
+    for (let j = 0; j <= ySegs; j++) {
+      const y = 0.04 + (j / ySegs) * 0.46;
+      const [hw, fZ, bZ] = this.evalLeviHeadContour(y);
+      for (let k = 0; k <= rSegs; k++) {
+        const th = (k / rSegs) * Math.PI * 2;
+        const sx = Math.sin(th), cz = Math.cos(th);
+        // Slightly flatter cheek plane in front so anime face decal rests cleanly with 0% bulging
+        const zCurve = cz >= 0 ? Math.pow(cz, 0.72) * fZ : -Math.pow(-cz, 0.92) * (-bZ);
+        positions.push(sx * hw, y, zCurve);
+        uvs.push(k / rSegs, j / ySegs);
+      }
+    }
+    for (let j = 0; j < ySegs; j++) {
+      for (let k = 0; k < rSegs; k++) {
+        const a = j * (rSegs + 1) + k;
+        const b = a + 1;
+        const c = a + (rSegs + 1);
+        const d = c + 1;
+        // Outward CCW winding (+X x +Y = +Z at theta=0)
+        indices.push(a, b, d, a, d, c);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const headMesh = new THREE.Mesh(geo, headSkinMat);
+    headMesh.castShadow = true;
+    headMesh.receiveShadow = true;
+    return headMesh;
+  }
+
+  // Exact 1:1 planar-UV face shell hugging the sculpted front face (0.00% distortion!)
+  buildLeviFaceDecalMesh(mat) {
+    const segs = 16;
+    const S = 0.36;      // strictly 1:1 square matching enhanced 512x512 face_*.png!
+    const y0 = 0.03;     // aligns brows ~0.30, eyes ~0.24, nose ~0.17, mouth ~0.125
+    const x0 = -S * 0.5;
+    const positions = [], uvs = [], indices = [];
+    for (let j = 0; j <= segs; j++) {
+      const v = j / segs;
+      const y = y0 + v * S;
+      const [hw, fZ] = this.evalLeviHeadContour(Math.max(0.05, Math.min(0.46, y)));
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const x = x0 + u * S;
+        const r = Math.min(0.98, Math.abs(x) / Math.max(0.02, hw));
+        const cz = Math.sqrt(Math.max(0, 1 - r * r));
+        const z = Math.pow(cz, 0.72) * fZ + 0.010;
+        positions.push(x, y, z);
+        uvs.push(u, v);
+      }
+    }
+    for (let j = 0; j < segs; j++) {
+      for (let i = 0; i < segs; i++) {
+        const a = j * (segs + 1) + i;
+        const b = a + 1;
+        const c = a + (segs + 1);
+        const d = c + 1;
+        indices.push(a, b, d, a, d, c);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 3;
+    return mesh;
+  }
+
+  // Smooth tapered curved anime hair strand ribbon (zero boxy wedges!)
+  createHairRibbon(pts, wStart, wEnd, thick, mat) {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const segs = 12;
+    const positions = [], indices = [];
+    const upRef = new THREE.Vector3(0, 0, 1);
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const p = curve.getPoint(t);
+      const tan = curve.getTangent(t).normalize();
+      let right = new THREE.Vector3().crossVectors(tan, upRef);
+      if (right.lengthSq() < 0.01) right = new THREE.Vector3(1, 0, 0);
+      right.normalize();
+      const norm = new THREE.Vector3().crossVectors(right, tan).normalize();
+      const w = wStart * (1 - t) + wEnd * t;
+      const th = thick * (1 - t * 0.72);
+      // 4-point diamond/elliptical blade cross-section for crisp anime strand shading
+      const ring = [
+        p.clone().addScaledVector(right, -w),
+        p.clone().addScaledVector(norm, th),
+        p.clone().addScaledVector(right, w),
+        p.clone().addScaledVector(norm, -th * 0.5)
+      ];
+      ring.forEach((v) => positions.push(v.x, v.y, v.z));
+    }
+    for (let i = 0; i < segs; i++) {
+      for (let k = 0; k < 4; k++) {
+        const kn = (k + 1) % 4;
+        const a = i * 4 + k, b = i * 4 + kn, c = (i + 1) * 4 + k, d = (i + 1) * 4 + kn;
+        indices.push(a, c, d, a, d, b);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = true;
+    return m;
+  }
+
+  dressLeviAnime(torso, head, lArm, rArm, lLeg, rLeg, extra, root, rigRoot) {
+    this.loadLeviAssets();
+    const tex = this.getLeviTextures();
+    extra.leviFormIndex = 0;
+    extra.leviBladeAuras = [];
+    extra.leviSteamRings = [];
+    extra.leviSpinTimer = 0;
+
+    // 1. TRUE ANIME PROPORTIONS (~6.35 heads tall, 2.55 world units at rigRoot scale 0.84, soles flush at y=0!)
+    const hips = torso.parent;
+    if (hips) hips.position.y = 1.54;
+    head.position.set(0, 0.98, 0);
+    lArm.position.set(-0.34, 0.85, 0);   // Character's RIGHT arm (-X, tucked cleanly into shoulder socket)
+    rArm.position.set(0.34, 0.85, 0);    // Character's LEFT arm (+X)
+    lLeg.position.set(-0.165, 0.0, 0);
+    rLeg.position.set(0.165, 0.0, 0);
+
+    // 2. CALIBRATED MATERIALS (sampled directly from model_Levi.webp, tuned for ACES + Bloom!)
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0xcfb093,
+      emissive: 0x000000,
+      emissiveIntensity: 0.0,
+      roughness: 0.96,
+      metalness: 0.0
+    });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.86, metalness: 0.02 });
+    const undercutMat = new THREE.MeshStandardMaterial({ color: 0x26282e, roughness: 0.94, metalness: 0.0 });
+    const uniformMat = new THREE.MeshStandardMaterial({ map: tex.torsoTex, color: 0xffffff, roughness: 0.72, metalness: 0.10 });
+    const clothBlackMat = new THREE.MeshStandardMaterial({ color: 0x1f2126, roughness: 0.78, metalness: 0.08 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.56, metalness: 0.18 });
+    const legMat = new THREE.MeshStandardMaterial({ map: tex.legTex, color: 0xffffff, roughness: 0.68, metalness: 0.12 });
+    const capeMat = new THREE.MeshStandardMaterial({ color: 0x3a523e, roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide });
+    const capeInnerMat = new THREE.MeshStandardMaterial({ color: 0x263729, roughness: 0.92, metalness: 0.02, side: THREE.DoubleSide });
+    const strapMat = new THREE.MeshStandardMaterial({ color: 0x4b372b, roughness: 0.74, metalness: 0.08 });
+    const silverMat = new THREE.MeshStandardMaterial({ color: 0xc2c8d0, roughness: 0.30, metalness: 0.82 });
+    const scabbardMat = new THREE.MeshStandardMaterial({ map: tex.scabbardTex, color: 0xffffff, roughness: 0.42, metalness: 0.64 });
+    const gasMat = new THREE.MeshStandardMaterial({ color: 0x8d8980, roughness: 0.36, metalness: 0.72 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x4f4338, roughness: 0.54, metalness: 0.55 });
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, emissive: 0x1e293b, emissiveIntensity: 0.18, roughness: 0.18, metalness: 0.92 });
+    const bladeAuraMat = new THREE.MeshBasicMaterial({
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+
+    // 3. HEAD: SCULPTED ANIME FACE + 0%-DISTORTION PLANAR FACE DECAL + EARS + UNDERCUT HAIR
+    const headMesh = this.buildLeviHeadMesh(skinMat);
+    head.add(headMesh);
+    extra.r6HeadMesh = headMesh;
+
+    const initialFace = this.createLeviFaceOverlay(0, 'idle');
+    const faceMat = new THREE.MeshBasicMaterial({
+      map: initialFace.map,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      side: THREE.FrontSide
+    });
+    const faceDecal = this.buildLeviFaceDecalMesh(faceMat);
+    head.add(faceDecal);
+    extra.faceDecalMesh = faceDecal;
+
+    // Ears (left & right matching head_inset.png)
+    [-1, 1].forEach((side) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), skinMat);
+      ear.scale.set(0.55, 1.35, 0.85);
+      ear.position.set(side * 0.174, 0.215, -0.025);
+      ear.rotation.z = side * -0.18;
+      ear.rotation.y = side * -0.25;
+      head.add(ear);
+    });
+
+    // Smooth Anime Neck descending cleanly into high black turtle-neck collar
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.094, 0.20, 16), skinMat);
+    neck.position.set(0, 0.0, -0.01);
+    head.add(neck);
+
+    // Undercut shaved nape & lower sides — STRICTLY behind ears (phi 0.90π..2.10π), overlapping high into backHair (ZERO skin gap!)
+    const undercut = new THREE.Mesh(
+      new THREE.SphereGeometry(0.194, 28, 18, Math.PI * 0.90, Math.PI * 1.20, Math.PI * 0.26, Math.PI * 0.58),
+      undercutMat
+    );
+    undercut.scale.set(1.01, 1.06, 1.07);
+    undercut.position.set(0, 0.295, -0.022);
+    head.add(undercut);
+    const napeShave = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.102, 0.22, 18), undercutMat);
+    napeShave.position.set(0, 0.195, -0.092);
+    napeShave.rotation.x = 0.22;
+    head.add(napeShave);
+
+    // Upper Raven-Black Hair Crown Dome (rounded full silhouette above forehead: theta 0..0.34π -> y >= 0.405!)
+    const crownDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.218, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.34),
+      hairMat
+    );
+    crownDome.scale.set(1.05, 0.94, 1.10);
+    crownDome.position.set(0, 0.312, -0.020);
+    crownDome.castShadow = true;
+    head.add(crownDome);
+    extra.hairMeshes.push(crownDome);
+
+    // Side & Back Hair Overhang Shell (phi 0.84π..2.16π, overlaps undercut deeply — ZERO skin crescent gap!)
+    const backHair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.218, 28, 18, Math.PI * 0.84, Math.PI * 1.32, Math.PI * 0.18, Math.PI * 0.48),
+      hairMat
+    );
+    backHair.scale.set(1.05, 1.06, 1.09);
+    backHair.position.set(0, 0.305, -0.022);
+    backHair.castShadow = true;
+    head.add(backHair);
+
+    // Rounded upper forehead parted volume lobes (matches lush rounded top of head_inset.png, stops above brows!)
+    [-1, 1].forEach((s) => {
+      const topSideCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.145, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.54),
+        hairMat
+      );
+      topSideCap.scale.set(1.04, 0.78, 1.04);
+      topSideCap.position.set(s * 0.095, 0.398, 0.062);
+      topSideCap.rotation.z = s * -0.26;
+      head.add(topSideCap);
+    });
+
+    // Signature Center-Parted Front Curtains (lush straight sleek locks framing temples & upper forehead, NEVER blocking eyes!)
+    [-1, 1].forEach((s) => {
+      // Main lush outer curtain framing cheekbones down past ear level
+      head.add(this.createHairRibbon([
+        new THREE.Vector3(s * 0.016, 0.494, 0.055),
+        new THREE.Vector3(s * 0.106, 0.452, 0.148),
+        new THREE.Vector3(s * 0.176, 0.368, 0.146),
+        new THREE.Vector3(s * 0.204, 0.278, 0.102),
+        new THREE.Vector3(s * 0.190, 0.195, 0.056)
+      ], 0.052, 0.010, 0.026, hairMat));
+      // Secondary outer volume lock behind main curtain
+      head.add(this.createHairRibbon([
+        new THREE.Vector3(s * 0.026, 0.490, 0.008),
+        new THREE.Vector3(s * 0.136, 0.438, 0.100),
+        new THREE.Vector3(s * 0.212, 0.348, 0.082),
+        new THREE.Vector3(s * 0.228, 0.262, 0.040),
+        new THREE.Vector3(s * 0.210, 0.190, 0.006)
+      ], 0.054, 0.012, 0.028, hairMat));
+      // Forehead side curtain sweeping cleanly above outer eyebrow tail (y >= 0.312!)
+      head.add(this.createHairRibbon([
+        new THREE.Vector3(s * 0.014, 0.494, 0.082),
+        new THREE.Vector3(s * 0.072, 0.436, 0.168),
+        new THREE.Vector3(s * 0.128, 0.370, 0.168),
+        new THREE.Vector3(s * 0.146, 0.308, 0.152)
+      ], 0.036, 0.006, 0.018, hairMat));
+      // Iconic center-part hanging wispy strand framing forehead center V-gap (stops cleanly at y=0.318!)
+      head.add(this.createHairRibbon([
+        new THREE.Vector3(s * 0.006, 0.492, 0.088),
+        new THREE.Vector3(s * 0.032, 0.432, 0.175),
+        new THREE.Vector3(s * 0.058, 0.368, 0.178),
+        new THREE.Vector3(s * 0.068, 0.318, 0.170)
+      ], 0.024, 0.005, 0.014, hairMat));
+      // Rear-side undercut overhang locks (sealing side temple down over undercut!)
+      head.add(this.createHairRibbon([
+        new THREE.Vector3(s * 0.135, 0.445, -0.05),
+        new THREE.Vector3(s * 0.218, 0.34, -0.05),
+        new THREE.Vector3(s * 0.210, 0.225, -0.08)
+      ], 0.064, 0.016, 0.030, hairMat));
+    });
+    // Back tapered overhang fringe
+    [-0.14, -0.07, 0.0, 0.07, 0.14].forEach((bx) => {
+      head.add(this.createHairRibbon([
+        new THREE.Vector3(bx, 0.46, -0.095),
+        new THREE.Vector3(bx * 1.12, 0.33, -0.228),
+        new THREE.Vector3(bx * 1.04, 0.205, -0.210)
+      ], 0.056, 0.016, 0.026, hairMat));
+    });
+
+    // 4. SLEEK ANIME TORSO (Athletic V-taper + high turtle-neck collar + brown harness + waist sash)
+    const torsoPts = [
+      new THREE.Vector2(0.01, -0.04),
+      new THREE.Vector2(0.245, 0.02),
+      new THREE.Vector2(0.225, 0.18),
+      new THREE.Vector2(0.218, 0.32),   // slim athletic waist
+      new THREE.Vector2(0.265, 0.56),   // ribcage flare
+      new THREE.Vector2(0.305, 0.78),   // athletic chest/shoulders
+      new THREE.Vector2(0.180, 0.88),
+      new THREE.Vector2(0.095, 0.90)
+    ];
+    const torsoGeo = new THREE.LatheGeometry(torsoPts, 24);
+    torsoGeo.rotateY(Math.PI); // align canvas u=0.5 zipper & buckle cleanly to +Z front!
+    torsoGeo.scale(1.06, 1.0, 0.62);
+    const torsoMesh = new THREE.Mesh(torsoGeo, uniformMat);
+    torsoMesh.castShadow = true;
+    torsoMesh.receiveShadow = true;
+    torso.add(torsoMesh);
+    extra.r6TorsoMesh = torsoMesh;
+
+    // High black turtle-neck collar with white center zipper line
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.132, 0.16, 20), clothBlackMat);
+    collar.position.set(0, 0.91, -0.005);
+    torso.add(collar);
+    const collarZip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.155, 0.02), silverMat);
+    collarZip.position.set(0, 0.91, 0.118);
+    torso.add(collarZip);
+
+    // Waist Leather Belt + Metallic Silver Buckle
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.258, 0.268, 0.085, 22), strapMat);
+    belt.scale.set(1.08, 1.0, 0.68);
+    belt.position.set(0, 0.17, 0);
+    torso.add(belt);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.096, 0.036), silverMat);
+    buckle.position.set(0, 0.17, 0.185);
+    torso.add(buckle);
+    const buckleIn = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.056, 0.042), strapMat);
+    buckleIn.position.set(0, 0.17, 0.186);
+    torso.add(buckleIn);
+
+    // Crossed Dark Brown Waist Sash / Flaps around Hips (exact front_body.png silhouette!)
+    [-1, 1].forEach((side) => {
+      const sash = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.045), strapMat);
+      sash.position.set(side * 0.11, 0.04, 0.155);
+      sash.rotation.z = side * 0.30;
+      sash.rotation.y = side * -0.22;
+      torso.add(sash);
+      const sideFlap = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, 0.31), strapMat);
+      sideFlap.position.set(side * 0.26, 0.02, 0.0);
+      sideFlap.rotation.z = side * -0.14;
+      torso.add(sideFlap);
+    });
+    const backSash = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.22, 0.06), strapMat);
+    backSash.position.set(0, 0.04, -0.165);
+    torso.add(backSash);
+
+    // 5. SCOUT REGIMENT OLIVE-GREEN CLOAK + HOOD + SILVER CLASP + WINGS OF FREEDOM EMBLEM
+    const cloakGroup = new THREE.Group();
+    torso.add(cloakGroup);
+    extra.leviCloakGroup = cloakGroup;
+
+    // Upper shoulder mantle wrap (sits gracefully over shoulders without hiding front uniform!)
+    const mantle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.54, 0.34, 24, 1, true, -Math.PI * 0.85, Math.PI * 1.70),
+      capeMat
+    );
+    mantle.scale.set(1.06, 1.0, 0.64);
+    mantle.position.set(0, 0.77, -0.02);
+    mantle.rotation.y = Math.PI; // open front seam showing zipper & chest!
+    mantle.castShadow = true;
+    cloakGroup.add(mantle);
+
+    // Front draped olive cowl flaps fastened by iconic round silver clasp!
+    [-1, 1].forEach((side) => {
+      const cowl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.20, 0.075), capeMat);
+      cowl.position.set(side * 0.14, 0.80, 0.158);
+      cowl.rotation.z = side * 0.26;
+      cowl.rotation.y = side * -0.32;
+      cowl.rotation.x = 0.22;
+      cloakGroup.add(cowl);
+    });
+    const clasp = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.028, 16), silverMat);
+    clasp.rotation.x = Math.PI * 0.5;
+    clasp.position.set(0.03, 0.79, 0.215);
+    cloakGroup.add(clasp);
+
+    // Resting bunched hood on upper back (matches cape_emblem.png!)
+    const hood = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.092, 12, 24, Math.PI * 1.25), capeMat);
+    hood.scale.set(1.16, 0.88, 1.0);
+    hood.rotation.set(Math.PI * 0.36, 0, Math.PI * 0.88);
+    hood.position.set(0, 0.84, -0.155);
+    hood.castShadow = true;
+    cloakGroup.add(hood);
+
+    // Animated Rear Flowing Cloak Tail Pivot (carries razor-sharp Wings of Freedom crest!)
+    const backCapePivot = new THREE.Group();
+    backCapePivot.position.set(0, 0.79, -0.15);
+    cloakGroup.add(backCapePivot);
+    extra.leviCloakPivot = backCapePivot;
+
+    const buildCapePanel = (wTop, wBot, len, curveZ, mat) => {
+      const geo = new THREE.PlaneGeometry(wBot, len, 12, 10);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i), py = pos.getY(i);
+        const t = (len * 0.5 - py) / len; // 0 top -> 1 bottom
+        const wFactor = (wTop / wBot) * (1 - t) + 1.0 * t;
+        pos.setX(i, px * wFactor);
+        const arch = -Math.cos((px / (wBot * 0.5)) * Math.PI * 0.5) * 0.08;
+        const flare = -t * t * curveZ;
+        pos.setY(i, -t * len);
+        pos.setZ(i, arch + flare);
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      return mesh;
+    };
+    const backCape = buildCapePanel(0.76, 1.24, 0.90, 0.24, capeMat);
+    backCapePivot.add(backCape);
+
+    // Wings of Freedom 1:1 square emblem plaque mounted smoothly on back of cloak
+    const wingsMat = new THREE.MeshBasicMaterial({
+      map: this.leviWingsTex || null,
+      transparent: true,
+      alphaTest: 0.05,
+      side: THREE.DoubleSide
+    });
+    const wingsMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), wingsMat);
+    wingsMesh.position.set(0, -0.36, -0.145);
+    wingsMesh.rotation.y = Math.PI;
+    wingsMesh.rotation.x = 0.22;
+    wingsMesh.visible = !!this.leviWingsTex;
+    backCapePivot.add(wingsMesh);
+    extra.leviWingsMesh = wingsMesh;
+
+    // Flared left/right wing-cape sides (matches front_body.png iconic flowing silhouette!)
+    [-1, 1].forEach((side) => {
+      const wingPivot = new THREE.Group();
+      wingPivot.position.set(side * 0.36, 0.80, -0.05);
+      cloakGroup.add(wingPivot);
+      const sidePanel = buildCapePanel(0.28, 0.56, 0.78, 0.14, capeInnerMat);
+      sidePanel.rotation.y = side * Math.PI * 0.52;
+      sidePanel.rotation.z = side * 0.46;
+      wingPivot.add(sidePanel);
+      if (side < 0) extra.leviCapeLeft = wingPivot;
+      else extra.leviCapeRight = wingPivot;
+    });
+
+    // 6. FULL 3D ODM GEAR (Dual Hip Scabbards, Gas Cylinders, Anchor Pods, Back Wire Turbine & Steel Cables)
+    [-1, 1].forEach((side) => {
+      const odmHip = new THREE.Group();
+      odmHip.position.set(side * 0.315, 0.02, -0.03);
+      odmHip.rotation.x = 0.34;
+      odmHip.rotation.z = side * -0.10;
+      torso.add(odmHip);
+
+      // Ribbed rectangular blade housing box
+      const scab = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.78, 0.225), scabbardMat);
+      scab.position.y = -0.38;
+      scab.castShadow = true;
+      odmHip.add(scab);
+
+      // Steel gas canister cylinder mounted cleanly on outer top face
+      const gas = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.052, 0.62, 14), gasMat);
+      gas.position.set(side * 0.048, -0.32, 0.05);
+      odmHip.add(gas);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.055, 14), silverMat);
+      cap.position.set(side * 0.048, 0.0, 0.05);
+      odmHip.add(cap);
+
+      // Rear lower muzzle nozzles
+      [-0.06, 0.0, 0.06].forEach((nz) => {
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.012, 0.11, 8), silverMat);
+        tip.position.set(0, -0.81, nz);
+        odmHip.add(tip);
+      });
+
+      // Hip grapple anchor launcher pod on belt
+      const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.14, 0.11), silverMat);
+      anchor.position.set(side * 0.31, 0.19, 0.02);
+      torso.add(anchor);
+
+      // Curved steel cable connecting anchor pod to rear turbine spool
+      const cableCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.31, 0.18, 0.0),
+        new THREE.Vector3(side * 0.34, 0.06, -0.14),
+        new THREE.Vector3(side * 0.14, 0.12, -0.25)
+      ]);
+      const cable = new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 10, 0.012, 6, false), bootMat);
+      torso.add(cable);
+    });
+
+    // Rear Lower-Back Wire Spool Turbine Unit
+    const turbine = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.16, 18), silverMat);
+    turbine.rotation.x = Math.PI * 0.5;
+    turbine.position.set(0, 0.15, -0.24);
+    torso.add(turbine);
+    const turbHub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.19, 14), bootMat);
+    turbHub.rotation.x = Math.PI * 0.5;
+    turbHub.position.set(0, 0.15, -0.24);
+    torso.add(turbHub);
+
+    // 7. SMOOTH TAPERED ANIME ARMS + GLOVED HANDS + REVERSE-GRIP DUAL ULTRACARD BLADES
+    const buildArm = (armGroup, side) => {
+      const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.106, 16, 14), clothBlackMat);
+      deltoid.scale.set(0.98, 1.08, 0.94);
+      deltoid.position.y = -0.02;
+      deltoid.castShadow = true;
+      armGroup.add(deltoid);
+
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.078, 0.48, 16), clothBlackMat);
+      upper.position.y = -0.26;
+      upper.castShadow = true;
+      armGroup.add(upper);
+
+      // Upper arm silver tactical ring
+      const uBand = new THREE.Mesh(new THREE.CylinderGeometry(0.087, 0.084, 0.044, 16), silverMat);
+      uBand.position.y = -0.34;
+      armGroup.add(uBand);
+
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.056, 0.45, 16), clothBlackMat);
+      fore.position.y = -0.71;
+      fore.castShadow = true;
+      armGroup.add(fore);
+
+      // Forearm & wrist silver bands
+      const fBand = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.069, 0.040, 16), silverMat);
+      fBand.position.y = -0.60;
+      armGroup.add(fBand);
+      const wBand = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.058, 0.036, 16), silverMat);
+      wBand.position.y = -0.89;
+      armGroup.add(wBand);
+
+      // Compact gloved anime hand
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.064, 14, 12), bootMat);
+      hand.scale.set(0.84, 1.42, 0.96);
+      hand.position.y = -0.99;
+      armGroup.add(hand);
+      extra.armMeshes.push(upper, fore);
+
+      // Iconic Dual Ultrahard Steel Blade (Right hand in signature Levi reverse-grip!)
+      const swordPivot = new THREE.Group();
+      swordPivot.position.set(0, -1.00, 0.03);
+      // side < 0 is character's RIGHT arm (-X): reverse-grip angled back/outward!
+      if (side < 0) swordPivot.rotation.set(-Math.PI * 0.56, 0.14, 0.16);
+      else swordPivot.rotation.set(Math.PI * 0.44, -0.10, -0.12);
+      armGroup.add(swordPivot);
+
+      const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.24, 0.055), gripMat);
+      hilt.position.set(0, -0.02, 0);
+      swordPivot.add(hilt);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.032, 0.135), silverMat);
+      guard.position.set(0, 0.10, 0.02);
+      swordPivot.add(guard);
+      const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.09, 0.035), silverMat);
+      trigger.position.set(0, 0.0, 0.045);
+      swordPivot.add(trigger);
+
+      // Sleek tapered gleaming ultrahard steel blade (box-cutter snap segment grooves!)
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.016, 1.18, 0.072), bladeMat);
+      blade.position.set(0, 0.70, 0.01);
+      blade.castShadow = true;
+      swordPivot.add(blade);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.12, 4), bladeMat);
+      tip.scale.set(0.22, 1.0, 1.0);
+      tip.rotation.y = Math.PI * 0.25;
+      tip.position.set(0, 1.35, 0.01);
+      swordPivot.add(tip);
+
+      // Subtle glowing Ackerman wind/steam edge sheath (lights up in Form 1!)
+      const auraBlade = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 1.32), bladeAuraMat);
+      auraBlade.position.set(0, 0.74, 0.02);
+      auraBlade.rotation.y = Math.PI * 0.5;
+      swordPivot.add(auraBlade);
+      extra.leviBladeAuras.push(auraBlade);
+    };
+    buildArm(lArm, -1);
+    buildArm(rArm, 1);
+
+    // 8. SMOOTH TAPERED ANIME LEGS + SILVER KNEE GUARDS + TACTICAL BOOTS (bottom flush at y = -1.54 -> world 0.00!)
+    const buildLeg = (legGroup) => {
+      const thighGeo = new THREE.CylinderGeometry(0.132, 0.096, 0.68, 18);
+      thighGeo.rotateY(Math.PI * 0.5);
+      const thigh = new THREE.Mesh(thighGeo, legMat);
+      thigh.position.y = -0.34;
+      thigh.castShadow = true;
+      legGroup.add(thigh);
+
+      // Silver knee cap guard plate
+      const knee = new THREE.Mesh(new THREE.BoxGeometry(0.156, 0.18, 0.105), silverMat);
+      knee.position.set(0, -0.68, 0.072);
+      legGroup.add(knee);
+      const kneeCenter = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.12, 0.118), bootMat);
+      kneeCenter.position.set(0, -0.68, 0.075);
+      legGroup.add(kneeCenter);
+
+      // Sculpted calf / boot shaft
+      const calfGeo = new THREE.CylinderGeometry(0.104, 0.076, 0.70, 18);
+      calfGeo.rotateY(Math.PI * 0.5);
+      const calf = new THREE.Mesh(calfGeo, legMat);
+      calf.position.y = -1.03;
+      calf.castShadow = true;
+      legGroup.add(calf);
+
+      // Boot foot (sole sits EXACTLY at y = -1.54!)
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.148, 0.16, 0.285), bootMat);
+      foot.position.set(0, -1.46, 0.068);
+      foot.castShadow = true;
+      legGroup.add(foot);
+      const toeStrap = new THREE.Mesh(new THREE.BoxGeometry(0.154, 0.042, 0.065), silverMat);
+      toeStrap.position.set(0, -1.42, 0.135);
+      legGroup.add(toeStrap);
+      const ankleBand = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.086, 0.042, 16), silverMat);
+      ankleBand.position.y = -1.36;
+      legGroup.add(ankleBand);
+      extra.legMeshes.push(thigh, calf);
+    };
+    buildLeg(lLeg);
+    buildLeg(rLeg);
+
+    // 9. Register live Levi instance for immediate PNG swap & Form 1 Ackerman aura!
+    const steamMat = new THREE.MeshBasicMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const steamRing = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.35, 32), steamMat);
+    steamRing.rotation.x = -Math.PI * 0.5;
+    steamRing.position.y = 0.09;
+    root.add(steamRing);
+    extra.leviSteamRing = steamRing;
+    extra.leviBladeAuraMat = bladeAuraMat;
+
+    this.liveLeviVisuals.add(extra);
+  }
+
   // ---- LEGACY JIN-WOO FALLBACK (redirected to R6) ----
   dressJinWoo(torso, head, lArm, rArm, lLeg, rLeg, skinMat, extra) {
     const coatMat = new THREE.MeshToonMaterial({ color: 0x111320 });
@@ -11320,6 +12259,25 @@ class CharacterModelFactory {
       visual.auraShell.material.opacity = 0;
     }
 
+    // --- LEVI ACKERMAN (0 = Scout Captain | 1 = Ackerman Awakened cyan-silver steam & blazing blades!) ---
+    if (visual.charId === 'levi') {
+      const fi = Math.max(0, Math.min(1, formIndex | 0));
+      ex.leviFormIndex = fi;
+      if (ex.leviBladeAuraMat) {
+        ex.leviBladeAuraMat.opacity = fi >= 1 ? 0.56 : 0.0;
+      }
+      if (ex.leviSteamRing && ex.leviSteamRing.material) {
+        ex.leviSteamRing.material.opacity = fi >= 1 ? 0.42 : 0.0;
+      }
+      if (ex.astdBackAura && ex.flameMat) {
+        ex.astdBackAura.visible = fi >= 1;
+        ex.astdBackAura.scale.setScalar(fi >= 1 ? 1.04 : 1.0);
+        ex.flameMat.map = this.createFlameAuraTexture('rgba(125, 211, 252, 0.85)', 'rgba(226, 232, 240, 0.45)');
+        ex.flameMat.needsUpdate = true;
+      }
+      visual.auraShell.material.opacity = 0;
+    }
+
     // --- NARUTO R6: 1=SAGE MODE, 2=4-TAILS V2, 3=8-TAILS SKELETON, 4=KURAMA KCM2 ---
     if (visual.charId === 'naruto') {
       const nMats = this.createNarutoR6Materials(formIndex);
@@ -11403,7 +12361,7 @@ class CharacterModelFactory {
     }
 
     // Aura & Form Extras Animation (Goku, Luffy, Gilgamesh, Jin-Woo, Kaido, Asta & Naruto use soft flame aura planes!)
-    const usesFlamePlanes = visual.charId === 'goku' || visual.charId === 'luffy' || visual.charId === 'gilgamesh' || visual.charId === 'jinwoo' || visual.charId === 'kaido' || visual.charId === 'asta' || visual.charId === 'naruto';
+    const usesFlamePlanes = visual.charId === 'goku' || visual.charId === 'luffy' || visual.charId === 'gilgamesh' || visual.charId === 'jinwoo' || visual.charId === 'kaido' || visual.charId === 'asta' || visual.charId === 'levi' || visual.charId === 'naruto';
     if (!usesFlamePlanes && (visual.awakened || visual.formIndex > 0 || state.charging || state.anim === 'cast_beam' || state.anim === 'ultimate')) {
       visual.auraShell.material.opacity = state.charging ? 0.42 : (0.24 + Math.sin(elapsed * 14) * 0.1);
       visual.auraShell.rotation.y += dt * (state.charging ? 8.5 : 4.0);
@@ -11632,6 +12590,45 @@ class CharacterModelFactory {
       }
     }
 
+    // Levi Ackerman dynamic Scout cloak sway, Ackerman steam aura & Beyblade buzzsaw spin!
+    if (visual.charId === 'levi') {
+      const isF1 = visual.formIndex >= 1;
+      const isMoving = state.anim === 'run' || state.anim === 'dash' || !state.onGround;
+      const isAction = state.anim === 'attack' || state.anim === 'skill' || state.anim === 'ultimate';
+      const billow = isMoving ? 0.56 : (isAction ? 0.42 : 0.14);
+      const swayFreq = isMoving ? 10.5 : 2.8;
+      if (visual.extra.leviCloakPivot) {
+        visual.extra.leviCloakPivot.rotation.x = billow + Math.sin(elapsed * swayFreq) * (isMoving ? 0.14 : 0.05);
+      }
+      if (visual.extra.leviCapeLeft) {
+        visual.extra.leviCapeLeft.rotation.z = -(isMoving ? 0.24 : 0.06) + Math.sin(elapsed * swayFreq + 0.6) * 0.08;
+      }
+      if (visual.extra.leviCapeRight) {
+        visual.extra.leviCapeRight.rotation.z = (isMoving ? 0.24 : 0.06) - Math.sin(elapsed * swayFreq + 0.6) * 0.08;
+      }
+      if (visual.extra.leviBladeAuraMat) {
+        const tgtOp = isF1 ? (isAction ? 0.78 : 0.48 + Math.sin(elapsed * 10) * 0.10) : (isAction ? 0.34 : 0.0);
+        visual.extra.leviBladeAuraMat.opacity += (tgtOp - visual.extra.leviBladeAuraMat.opacity) * Math.min(1, dt * 14);
+      }
+      if (visual.extra.leviSteamRing && visual.extra.leviSteamRing.material) {
+        visual.extra.leviSteamRing.visible = isF1 || isMoving || state.charging;
+        if (visual.extra.leviSteamRing.visible) {
+          const s = isF1 ? (0.95 + Math.sin(elapsed * 7) * 0.14) : 0.85;
+          visual.extra.leviSteamRing.scale.set(s, s, 1);
+          visual.extra.leviSteamRing.material.opacity = isF1 ? 0.38 : 0.16;
+          visual.extra.leviSteamRing.rotation.z += dt * (isF1 ? 3.2 : 1.4);
+        }
+      }
+      // Beyblade sawblade spin during skill spin timer!
+      if ((state.leviSpinTimer || 0) > 0 && visual.rigRoot) {
+        visual.rigRoot.rotation.y += dt * 28.0;
+        visual.rigRoot.rotation.z = Math.sin(elapsed * 18) * 0.22;
+      } else if (visual.rigRoot) {
+        visual.rigRoot.rotation.y *= Math.max(0, 1 - dt * 18);
+        visual.rigRoot.rotation.z *= Math.max(0, 1 - dt * 18);
+      }
+    }
+
     if (visual.extra.kuramaTails.length && visual.formIndex > 0) {
       visual.extra.kuramaTails.forEach((tail, idx) => {
         if (tail.visible) tail.rotation.y = Math.sin(elapsed * 6.5 + idx * 0.75) * 0.35;
@@ -11695,7 +12692,7 @@ class CharacterModelFactory {
     const p = visual.parts;
     const lerp = (cur, tgt, spd = 15) => cur + (tgt - cur) * Math.min(1, dt * spd);
 
-    const baseHipY = 1.06;
+    const baseHipY = visual.charId === 'levi' ? 1.54 : 1.06;
     let hipY = baseHipY, torsoRx = 0, torsoRy = 0;
     let lArmRx = 0.15, rArmRx = 0.15, lArmRz = 0.14, rArmRz = -0.14;
     let lLegRx = 0, rLegRx = 0;
@@ -11781,6 +12778,15 @@ class CharacterModelFactory {
         lArmRz = odd ? -0.22 : 0.36;
         rArmRx = -0.52; rArmRz = 0.28;
         lLegRx = -0.28; rLegRx = 0.28;
+      } else if (visual.charId === 'levi') {
+        // Ultra-fast reverse-grip dual ultrahard blade crisscross slash!
+        torsoRy = odd ? -0.78 : 0.78;
+        torsoRx = 0.26;
+        lArmRx = odd ? (-1.85 + swing * 1.15) : (-0.95 - swing * 0.90);
+        rArmRx = odd ? (-0.95 - swing * 0.90) : (-1.85 + swing * 1.15);
+        lArmRz = odd ? -0.55 : 0.48;
+        rArmRz = odd ? -0.48 : 0.55;
+        lLegRx = -0.34; rLegRx = 0.34;
       } else {
         torsoRy = odd ? -0.55 : 0.55;
         torsoRx = 0.2;
@@ -11814,6 +12820,7 @@ class CharacterModelFactory {
       const isJinWoo = visual.charId === 'jinwoo';
       const isKaido = visual.charId === 'kaido';
       const isAsta = visual.charId === 'asta';
+      const isLevi = visual.charId === 'levi';
       const b = Math.sin(elapsed * (isBoundman ? 8.5 : 3.4));
       hipY = baseHipY - 0.02 + (isBoundman ? Math.abs(b) * 0.24 : b * 0.035);
       if (isGilgamesh) {
@@ -11856,6 +12863,16 @@ class CharacterModelFactory {
         rArmRz = 0.16;
         lLegRx = -0.08;
         rLegRx = 0.08;
+      } else if (isLevi) {
+        // Calm, deadly Captain Levi standing pose matching model_Levi.webp (arms angled outward clear of ODM scabbards!)
+        torsoRy = -0.04;
+        torsoRx = 0.02;
+        lArmRx = 0.06 + b * 0.02;
+        rArmRx = -0.06 - b * 0.02;
+        lArmRz = -0.24;
+        rArmRz = 0.24;
+        lLegRx = -0.03;
+        rLegRx = 0.03;
       } else {
         torsoRy = 0.16;
         lArmRx = -0.52 + b * 0.05;

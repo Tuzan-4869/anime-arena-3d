@@ -1180,6 +1180,53 @@ class CombatEngine {
         this.vfxPool.spawnDustBurst(fPt, 18, { spread: 3.4, speed: 14, colorHex: 0x450a0a, scale: 1.25, duration: 0.7 });
         this.vfxPool.spawnRadialSparks(aPos.clone().add(new THREE.Vector3(0, 2.2, 0)), '#ef4444', 26, 1.35);
       }
+    } else if (fighter.charId === 'levi' && nextIdx >= 1) {
+      // FORM 0 -> FORM 1 (HUYẾT THỐNG ACKERMAN): Roaring white-cyan ODM steam vortex + Scout green/silver lightning burst!
+      this.game.showSkillBanner('HUYẾT THỐNG ACKERMAN — THỨC TỈNH!!', '#38bdf8');
+      this.game.addShake(1.05);
+      const lPos = fighter.pos.clone();
+      const steamGrp = new THREE.Group();
+      steamGrp.position.set(lPos.x, 0, lPos.z);
+      const steamCol = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.2, 3.8, 34, 18, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
+      );
+      steamCol.position.y = 17;
+      const windShell = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.8, 1.8, 16, 18, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
+      );
+      windShell.position.y = 8;
+      steamGrp.add(steamCol, windShell);
+      this.scene.add(steamGrp);
+      this.effects.push({
+        mesh: steamGrp,
+        life: 1.05,
+        maxLife: 1.05,
+        update: (e, dt) => {
+          const r = e.life / e.maxLife;
+          const p = 1 - r;
+          windShell.rotation.y += dt * 9.0;
+          steamCol.scale.set(0.85 + p * 0.95, 1, 0.85 + p * 0.95);
+          steamCol.material.opacity = r * 0.65;
+          windShell.material.opacity = r * 0.48;
+        }
+      });
+      for (let bi = 0; bi < 6; bi++) {
+        const ba = (bi / 6) * Math.PI * 2;
+        this.spawnConquerorLightning(
+          lPos.clone().add(new THREE.Vector3(0, 2.0, 0)),
+          lPos.clone().add(new THREE.Vector3(Math.cos(ba) * 10.5, 0.8 + (bi % 3) * 3.4, Math.sin(ba) * 10.5)),
+          { color: bi % 2 === 0 ? 0x38bdf8 : 0xe2e8f0, thickness: 0.20, life: 0.48, segs: 9, jitter: 1.2 }
+        );
+      }
+      if (this.vfxPool) {
+        const fPt = new THREE.Vector3(lPos.x, 0.2, lPos.z);
+        this.vfxPool.spawnShockwaveRing(fPt, 0x38bdf8, 20.0, 0.68);
+        this.vfxPool.spawnShockwaveRing(fPt.clone().add(new THREE.Vector3(0, 0.08, 0)), 0xe2e8f0, 14.0, 0.50);
+        this.vfxPool.spawnDustBurst(fPt, 18, { spread: 3.2, speed: 14, colorHex: 0xcbd5e1, scale: 1.15, duration: 0.65 });
+        this.vfxPool.spawnRadialSparks(lPos.clone().add(new THREE.Vector3(0, 2.0, 0)), '#7dd3fc', 24, 1.3);
+      }
     } else {
       this.game.showSkillBanner(`${fighter.config.name}: ${form.name.toUpperCase()} (${form.badge})${healNote}!`, form.auraColor || '#fde047');
     }
@@ -1734,6 +1781,28 @@ class CombatEngine {
         break;
       case 'asta_infinite_slash':
         this.doAstaInfiniteSlash(attacker, target, fwd, skill, dmgScale);
+        break;
+      // --- LEVI ACKERMAN — ATTACK ON TITAN (2-FORM ODM & ACKERMAN MOVESET) ---
+      case 'levi_blade_m1':
+        this.doLeviBladeM1(attacker, target, skill, fwd, dmgScale);
+        break;
+      case 'levi_grapple':
+        this.doLeviGrapple(attacker, target, fwd, skill, dmgScale);
+        break;
+      case 'levi_beyblade':
+        this.doLeviBeyblade(attacker, target, skill, dmgScale);
+        break;
+      case 'levi_nape_dash':
+        this.doLeviNapeDash(attacker, target, fwd, skill, dmgScale);
+        break;
+      case 'levi_thunder_spear':
+        this.doLeviThunderSpear(attacker, target, fwd, skill, dmgScale);
+        break;
+      case 'levi_humanity_strongest':
+        this.doLeviHumanityStrongest(attacker, target, fwd, skill, dmgScale, false);
+        break;
+      case 'levi_ultimate_eclipse':
+        this.doLeviHumanityStrongest(attacker, target, fwd, skill, dmgScale, true);
         break;
       case 'wind_wave':
         sfx.play('rasengan');
@@ -10666,6 +10735,250 @@ class CombatEngine {
         }
       }
     }, 320);
+  }
+
+  // =========================================================================
+  // LEVI ACKERMAN — ATTACK ON TITAN (ODM GEAR, BEYBLADE, NAPE DASH, THUNDER SPEARS)
+  // =========================================================================
+  spawnLeviCableLine(fromPos, toPos, colorHex = 0xe2e8f0, life = 0.28) {
+    const dir = new THREE.Vector3().subVectors(toPos, fromPos);
+    const len = Math.max(0.2, dir.length());
+    const cable = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, len, 6),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92, toneMapped: false })
+    );
+    cable.position.copy(fromPos).addScaledVector(dir, 0.5);
+    cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    this.scene.add(cable);
+    this.effects.push({
+      mesh: cable,
+      life,
+      maxLife: life,
+      update: (e) => { if (cable.material) cable.material.opacity = (e.life / e.maxLife) * 0.92; }
+    });
+  }
+
+  spawnLeviXSlash(center, colorHex = 0xf8fafc, scale = 1.0) {
+    const grp = new THREE.Group();
+    grp.position.copy(center);
+    grp.rotation.y = Math.random() * Math.PI * 2;
+    [-0.65, 0.65].forEach((rz) => {
+      const bladeArc = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.8 * scale, 0.44 * scale),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
+      );
+      bladeArc.rotation.z = rz;
+      grp.add(bladeArc);
+    });
+    this.scene.add(grp);
+    this.effects.push({
+      mesh: grp,
+      life: 0.28,
+      maxLife: 0.28,
+      update: (e) => {
+        const r = e.life / e.maxLife;
+        const s = 1 + (1 - r) * 0.55;
+        grp.scale.set(s, s, s);
+        grp.children.forEach((c) => { if (c.material) c.material.opacity = r * 0.96; });
+      }
+    });
+  }
+
+  doLeviBladeM1(attacker, target, skill, fwd, dmgScale) {
+    const sfx = window.AnimeArena.sound;
+    sfx.play('slash');
+    const isF1 = (attacker.formIndex || 0) >= 1;
+    attacker.comboStep = ((attacker.comboStep || 0) + 1) % 4;
+    attacker.anim = 'attack';
+    attacker.animTimer = 0.22;
+    const isFinisher = attacker.comboStep === 3;
+    const col = isF1 ? '#38bdf8' : '#e2e8f0';
+    this.spawnLimbTrail(attacker, { color: col, radius: isF1 ? 3.2 : 2.5, tiltZ: attacker.comboStep % 2 === 0 ? 0.55 : -0.55, duration: 0.14, isFinisher });
+
+    if (target && target.hp > 0) {
+      const toT = new THREE.Vector3().subVectors(target.pos, attacker.pos);
+      if (toT.length() <= (skill.range || 8.4) + 1.5) {
+        const dmg = skill.damage * dmgScale * (isFinisher ? 1.35 : 1.0);
+        const kb = fwd.clone().multiplyScalar(isFinisher ? 18 : 6).setY(isFinisher ? 5.5 : 1.2);
+        this.applyDamage(attacker, target, dmg, kb, isFinisher ? 0.34 : 0.11, isFinisher);
+        this.spawnLeviXSlash(target.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), isF1 ? 0x7dd3fc : 0xf8fafc, isFinisher ? 0.95 : 0.58);
+      }
+    }
+  }
+
+  doLeviGrapple(attacker, target, fwd, skill, dmgScale) {
+    const sfx = window.AnimeArena.sound;
+    sfx.play('teleport');
+    const isF1 = (attacker.formIndex || 0) >= 1;
+    attacker.anim = 'skill';
+    attacker.animTimer = 0.50;
+    const startPos = attacker.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
+    const goalPos = (target && target.hp > 0)
+      ? target.pos.clone()
+      : attacker.pos.clone().addScaledVector(fwd, Math.min(28, skill.range || 30));
+    const cableCol = isF1 ? 0x38bdf8 : 0xe2e8f0;
+    this.spawnLeviCableLine(startPos.clone().add(new THREE.Vector3(-0.4, 0, 0)), goalPos.clone().add(new THREE.Vector3(-0.8, 1.8, 0)), cableCol, 0.34);
+    this.spawnLeviCableLine(startPos.clone().add(new THREE.Vector3(0.4, 0, 0)), goalPos.clone().add(new THREE.Vector3(0.8, 1.8, 0)), cableCol, 0.34);
+    this.spawnRingWave(new THREE.Vector3(attacker.pos.x, 1.2, attacker.pos.z), 0xe2e8f0, 7.5, 0.32);
+
+    const dir = new THREE.Vector3().subVectors(goalPos, attacker.pos);
+    const dist = Math.max(0.1, dir.length());
+    dir.normalize();
+    const stopDist = Math.max(0, Math.min(skill.range || 36, dist - 2.2));
+    attacker.pos.addScaledVector(dir, stopDist);
+    attacker.yaw = Math.atan2(dir.x, dir.z);
+
+    if (this.vfxPool) {
+      this.vfxPool.spawnDustBurst(attacker.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), 14, { spread: 2.2, speed: 11, colorHex: 0xe2e8f0, scale: 0.9, duration: 0.42 });
+    }
+    this.spawnLeviXSlash(attacker.pos.clone().addScaledVector(dir, 2.2).add(new THREE.Vector3(0, 1.8, 0)), isF1 ? 0x38bdf8 : 0xffffff, 1.25);
+    this.game.addShake(0.65);
+
+    if (target && target.hp > 0 && attacker.pos.distanceTo(target.pos) <= 9.5) {
+      sfx.play('slash');
+      this.applyDamage(attacker, target, skill.damage * dmgScale, dir.clone().multiplyScalar(22).setY(8.5), 0.55, true);
+    }
+  }
+
+  doLeviBeyblade(attacker, target, skill, dmgScale) {
+    const sfx = window.AnimeArena.sound;
+    sfx.play('slash');
+    const isF1 = (attacker.formIndex || 0) >= 1;
+    const hits = skill.count || 5;
+    attacker.anim = 'skill';
+    attacker.animTimer = 0.78;
+    attacker.leviSpinTimer = 0.76;
+    const r = skill.range || 16;
+
+    for (let i = 0; i < hits; i++) {
+      setTimeout(() => {
+        if (!attacker || attacker.hp <= 0) return;
+        const col = (i % 2 === 0) ? (isF1 ? 0x38bdf8 : 0xf8fafc) : (isF1 ? 0x93c5fd : 0xef4444);
+        this.spawnRingWave(attacker.pos.clone().add(new THREE.Vector3(0, 1.45 + (i % 3) * 0.35, 0)), col, r * 0.85, 0.24);
+        this.spawnLeviXSlash(attacker.pos.clone().add(new THREE.Vector3(0, 1.7, 0)), col, 1.05 + (isF1 ? 0.25 : 0));
+        if (i % 2 === 0) sfx.play('slash');
+        if (target && target.hp > 0 && attacker.pos.distanceTo(target.pos) <= r + 2.5) {
+          const push = new THREE.Vector3().subVectors(target.pos, attacker.pos).normalize();
+          if (i === hits - 1) target.blocking = false;
+          this.applyDamage(attacker, target, (skill.damage / hits) * dmgScale, push.multiplyScalar(i === hits - 1 ? 24 : 5).setY(i === hits - 1 ? 9 : 2), i === hits - 1 ? 0.6 : 0.14, i === hits - 1);
+        }
+      }, i * 115);
+    }
+  }
+
+  doLeviNapeDash(attacker, target, fwd, skill, dmgScale) {
+    const sfx = window.AnimeArena.sound;
+    sfx.play('teleport');
+    const isF1 = (attacker.formIndex || 0) >= 1;
+    attacker.anim = 'skill';
+    attacker.animTimer = 0.42;
+    this.spawnRingWave(new THREE.Vector3(attacker.pos.x, 1.0, attacker.pos.z), 0xe2e8f0, 6.5, 0.28);
+
+    if (target && target.hp > 0) {
+      const tFwd = new THREE.Vector3(Math.sin(target.yaw || 0), 0, Math.cos(target.yaw || 0));
+      attacker.pos.copy(target.pos).addScaledVector(tFwd, -2.9);
+      attacker.pos.y = target.pos.y;
+      const toT = new THREE.Vector3().subVectors(target.pos, attacker.pos).normalize();
+      attacker.yaw = Math.atan2(toT.x, toT.z);
+    } else {
+      attacker.pos.addScaledVector(fwd, Math.min(20, skill.range || 24));
+    }
+
+    sfx.play('slash');
+    this.spawnLeviXSlash(attacker.pos.clone().add(new THREE.Vector3(Math.sin(attacker.yaw) * 2.4, 1.9, Math.cos(attacker.yaw) * 2.4)), isF1 ? 0xef4444 : 0xf87171, 1.55);
+    this.game.addShake(0.85);
+
+    if (target && target.hp > 0 && attacker.pos.distanceTo(target.pos) <= 9.5) {
+      target.blocking = false; // Guard Break nape execution!
+      const hitDir = new THREE.Vector3().subVectors(target.pos, attacker.pos).normalize();
+      this.applyDamage(attacker, target, skill.damage * dmgScale, hitDir.multiplyScalar(28).setY(10), 0.72, true);
+    }
+  }
+
+  doLeviThunderSpear(attacker, target, fwd, skill, dmgScale) {
+    const sfx = window.AnimeArena.sound;
+    sfx.play('rasengan');
+    const count = skill.count || 2;
+    attacker.anim = 'skill';
+    attacker.animTimer = 0.45;
+    for (let i = 0; i < count; i++) {
+      const spread = (i - (count - 1) * 0.5) * 0.16;
+      const dir = new THREE.Vector3(Math.sin(attacker.yaw + spread), 0, Math.cos(attacker.yaw + spread)).normalize();
+      const spear = new THREE.Group();
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.08, 2.2, 8),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 })
+      );
+      shaft.rotation.x = Math.PI * 0.5;
+      const warhead = new THREE.Mesh(
+        new THREE.ConeGeometry(0.22, 0.58, 8),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, toneMapped: false })
+      );
+      warhead.rotation.x = Math.PI * 0.5;
+      warhead.position.z = 1.25;
+      spear.add(shaft, warhead);
+      spear.position.copy(attacker.pos).add(new THREE.Vector3(dir.x * 1.8 + (i % 2 === 0 ? -0.8 : 0.8), 2.1, dir.z * 1.8));
+      spear.rotation.y = Math.atan2(dir.x, dir.z);
+      this.scene.add(spear);
+
+      this.projectiles.push({
+        mesh: spear,
+        owner: attacker,
+        target,
+        vel: dir.clone().multiplyScalar(42),
+        homing: 2.6,
+        radius: 2.4,
+        damage: (skill.damage / count) * dmgScale,
+        color: '#f97316',
+        life: 1.5,
+        kbForce: 26,
+        explodeRadius: 6.5
+      });
+    }
+  }
+
+  doLeviHumanityStrongest(attacker, target, fwd, skill, dmgScale, isAwakenedUlt = false) {
+    const sfx = window.AnimeArena.sound;
+    sfx.play('excalibur');
+    this.game.showSkillBanner(isAwakenedUlt ? 'ACKERMAN — VÔ SONG TRẢM!!' : 'CHIẾN THẦN TRINH SÁT!!', '#38bdf8');
+    attacker.anim = 'ultimate';
+    attacker.animTimer = 1.35;
+    attacker.leviSpinTimer = 1.25;
+    const slashes = isAwakenedUlt ? 10 : 8;
+    const center = (target && target.hp > 0) ? target.pos.clone() : attacker.pos.clone().addScaledVector(fwd, 12);
+
+    this.spawnRingWave(new THREE.Vector3(center.x, 0.25, center.z), 0x38bdf8, isAwakenedUlt ? 24 : 18, 0.9);
+    for (let i = 0; i < slashes; i++) {
+      setTimeout(() => {
+        if (!attacker || attacker.hp <= 0) return;
+        const ang = (i / slashes) * Math.PI * 2;
+        const rad = i === slashes - 1 ? 2.0 : 5.8;
+        const pt = center.clone().add(new THREE.Vector3(Math.cos(ang) * rad, 1.4 + (i % 3) * 1.1, Math.sin(ang) * rad));
+        this.spawnLeviCableLine(pt, center.clone().add(new THREE.Vector3(0, 1.8, 0)), i % 2 === 0 ? 0x38bdf8 : 0xf8fafc, 0.25);
+        this.spawnLeviXSlash(center.clone().add(new THREE.Vector3(0, 1.8, 0)), i === slashes - 1 ? 0xef4444 : (i % 2 === 0 ? 0x38bdf8 : 0xffffff), i === slashes - 1 ? 2.2 : 1.15);
+        sfx.play('slash');
+        attacker.pos.set(pt.x, Math.max(0, pt.y - 1.2), pt.z);
+        attacker.yaw = Math.atan2(center.x - pt.x, center.z - pt.z);
+
+        const isLast = i === slashes - 1;
+        if (target && target.hp > 0 && attacker.pos.distanceTo(target.pos) <= (isAwakenedUlt ? 18 : 14)) {
+          if (isLast) target.blocking = false;
+          this.applyDamage(
+            attacker,
+            target,
+            (skill.damage / slashes) * dmgScale,
+            isLast ? new THREE.Vector3(0, 13, 0) : new THREE.Vector3(0, 2.5, 0),
+            isLast ? 1.0 : 0.14,
+            isLast
+          );
+        }
+        if (isLast) {
+          this.spawnExplosionDome(center.clone().add(new THREE.Vector3(0, 1.8, 0)), isAwakenedUlt ? '#38bdf8' : '#e2e8f0', isAwakenedUlt ? 16 : 12);
+          this.game.addShake(1.45);
+          attacker.pos.y = 0;
+        }
+      }, i * 105);
+    }
   }
 
   // --- SABER: STRIKE AIR WIND WAVE ---
